@@ -1,0 +1,36 @@
+# CLAUDE.md
+
+This file provides guidance to Claude Code (claude.ai/code) when working with code in this repository.
+
+## Commands
+
+Node 20+ (`render.yaml` pins Node 22). Everything runs through npm scripts; there is no Foundry in this repo.
+
+- Install: `npm ci`. For the contracts: `cd contracts && npm ci`.
+- Test all: `npm test` (Node's test runner via `tsx`, file `test/dojoPass.test.ts`).
+- Single test by name: `node --import tsx --test --test-name-pattern="weight" test/dojoPass.test.ts`.
+- Typecheck: `npm run typecheck`. Build: `npm run build` (emits to `dist/`). Run the built server: `npm start`. Dev server: `npm run dev`.
+- Solidity rebuild and bytecode comparison: `npm run contracts:build`. It needs `contracts/node_modules` installed first.
+- Other solidity-verify scripts live in `.claude/skills/solidity-verify/scripts/` (`onchain.mjs`, `selectors.mjs`, `verify.mjs`). Read `SKILL.md` there before using them.
+
+## Architecture
+
+The service is a read-only metadata and SVG server for Dojo Pass holders. It doesn't write to chain.
+
+- **Request path.** `server.ts` starts `app.ts` (Express, CORS open, `trust proxy` for Render). `routes.ts` mounts `dojoPassRouter`. The `:id` param is a holder address or a decimal tokenId, which is `uint160(holder)`. `holderFromParam` converts it. Every route calls `load()`, which calls `getPassAttributes`. Errors map to 400 (bad input), 404 (`NoPassError`), 503 (`ChainNotConfiguredError`), and 502 (RPC failure).
+- **Aggregator (`aggregator.ts`).** This is the core. `getPassAttributes` reads the Dojo Pass registry for the requested chain and its same-network peers (`hasDojoPass`, `passPurchasedAt`, `isPractitioner`), and reads HONOR on the chain that hosts it. The pass reader is injected as `PassReader`, so tests stub RPC without a network.
+  - Pass age is `passPurchasedAt`, not the NFT mint. Epochs held = floor(age days / 7). Weight carried = epochs × 7 kg. Weight per day = weight / 365, in metadata only.
+  - Tenure bonus = min(10, floor(epochs / 5)), added to HONOR standing, with standing capped at 100. Rank bands are in `rankFromStanding`.
+  - Virtues: HONOR records five of the eight (`RECORDED_VIRTUES`). The other three stay `NOT_RECORDED`, and so do check-in streak, check-ins and swap volume, because no feed for them exists in this repo.
+  - Home chain is the HONOR chain when it has trades, otherwise the earliest pass on that network.
+- **Honest gaps.** Missing data is always `NOT_RECORDED` ("Not yet recorded"), never 0. Keep it that way for new sources. Metadata lists the gaps in the description, and the renderer leaves them out.
+- **Metadata and rendering.** `metadata.ts` builds the ERC-721 JSON from `PassAttributes`. `render.ts` builds a deterministic layered SVG: chain background, rank frame, eight virtue pieces, and a streak flame at 7, 30 and 90 days. Same attributes must give the same bytes, so don't add randomness, clocks or order-dependent ids.
+- **Chains (`chains.ts`).** `loadChains(env)` is the single config source. Mainnet registry addresses are hard-coded. Testnet registries come from `DOJO_PASS_BASE_SEPOLIA` and `DOJO_PASS_MONAD_TESTNET`, and an unset address means `ChainNotConfiguredError`. RPC overrides use `RPC_<CHAIN>`. The `dojoPassAbi` and `honorAbi` selectors are checked against bytecode by `solidity-verify`.
+- **Contracts (`contracts/src`).** Two contracts. `DojoPassDNA` is the older Zerion-based soulbound token, with a holder-minted `mint()`. `DojoPassDNAEdition` is the owner-synced badge that mirrors the registry (`syncMint` / `syncRevoke`), which is what the brief specifies. The edition is not deployed yet. `TestDojoPass` is the testnet registry stand-in. `contracts/reference.json` holds the bytecode the burner page deploys, and `npm run contracts:build` compares against it. The default build targets only `DojoPassDNA` and `TestDojoPass`, so pass the edition explicitly as `src/dna/DojoPassDNAEdition.sol:DojoPassDNAEdition`.
+- **Source of truth.** The live registries are the source of truth for who holds a pass. This service and the edition only mirror them.
+
+## Constraints
+
+- Don't change the registry contracts' pricing, minting or Practitioner logic. They live in `bushido-future` `roadmap/contracts`, and this repo doesn't own them.
+- Don't add a background syncer with its own key. Syncing is owner-run only.
+- Mainnet deploys need explicit approval. Use Base Sepolia for testing.

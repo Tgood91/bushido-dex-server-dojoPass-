@@ -1,0 +1,13 @@
+{
+  "name": "dojopass-dna-edition-tests",
+  "private": true,
+  "description": "Behaviour tests for DojoPassDNAEdition on an in-process Ganache chain (kept out of contracts/ so its audit stays clean)",
+  "type": "module",
+  "scripts": {
+    "test": "node --test DojoPassDNAEdition.test.mjs"
+  },
+  "devDependencies": {
+    "ganache": "7.9.2",
+    "viem": "2.21.53"
+  }
+}

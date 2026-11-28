@@ -148,6 +148,79 @@ test('loadChains rejects a malformed registry address', () => {
   assert.throws(() => loadChains({ DOJO_PASS_MONAD_TESTNET: '0x123' }), /not an address/);
 });
 
+test('edition tokenId param: positive decimals only', async () => {
+  const { editionTokenIdFromParam } = await import('../src/routes.js');
+  assert.equal(editionTokenIdFromParam('1'), 1n);
+  assert.equal(editionTokenIdFromParam('42'), 42n);
+  assert.equal(editionTokenIdFromParam('0'), null);
+  assert.equal(editionTokenIdFromParam('-1'), null);
+  assert.equal(editionTokenIdFromParam('0x01'), null);
+  assert.equal(editionTokenIdFromParam('1e3'), null);
+});
+
+test('edition: tokenId resolves to holder via ownerOf; missing badge and unconfigured chain are errors', async () => {
+  const { resolveEditionHolder, NoSuchBadgeError, EditionNotConfiguredError } = await import('../src/routes.js');
+  const EDITION = '0xa7605791758eF1D664D5c3a8639df41152069E79';
+  const chains = loadChains({ DOJO_PASS_BASE_SEPOLIA: TEST_REGISTRY, DNA_EDITION_BASE_SEPOLIA: EDITION });
+  assert.equal(chains['base-sepolia'].edition, EDITION);
+  const seen: bigint[] = [];
+  const reader = {
+    async ownerOf(cfg: any, id: bigint) {
+      seen.push(id);
+      assert.equal(cfg.edition, EDITION);
+      return id === 1n ? (HOLDER.toLowerCase() as `0x${string}`) : null;
+    },
+  };
+  assert.equal(await resolveEditionHolder('base-sepolia', 1n, reader, chains), HOLDER); // checksummed
+  await assert.rejects(resolveEditionHolder('base-sepolia', 2n, reader, chains), NoSuchBadgeError);
+  await assert.rejects(resolveEditionHolder('monad-testnet', 1n, reader, chains), EditionNotConfiguredError);
+  assert.deepEqual(seen, [1n, 2n]); // unconfigured chain never reaches the reader
+});
+
+test('metadata: edition badges are named and linked by token ID', async () => {
+  const NOW = 1_800_000_000;
+  const a = await getPassAttributes('base', HOLDER, stubReader({ honor: 40 }), NOW);
+  const meta = buildMetadata(a, 'https://x.test/', { tokenId: 7n });
+  assert.equal(meta.name, 'Dojo Pass DNA #7');
+  assert.equal(meta.image, 'https://x.test/api/dojo-pass/base/edition/7/image.svg');
+  assert.equal(meta.external_url, 'https://x.test/api/dojo-pass/base/edition/7/metadata');
+  const legacy = buildMetadata(a, 'https://x.test');
+  assert.equal(legacy.image, `https://x.test/api/dojo-pass/base/${HOLDER}/image.svg`);
+});
+
+test('loadChains rejects a malformed edition address', () => {
+  assert.throws(() => loadChains({ DNA_EDITION_BASE_SEPOLIA: '0xnope' }), /not an address/);
+});
+
+test('toad evolves with on-chain interactions: stage thresholds 0/1/10/50/200', async () => {
+  const { toadStage } = await import('../src/render.js');
+  assert.equal(toadStage(NOT_RECORDED).name, 'Hatchling');
+  assert.equal(toadStage(0).name, 'Hatchling');
+  assert.equal(toadStage(1).name, 'Apprentice');
+  assert.equal(toadStage(9).name, 'Apprentice');
+  assert.equal(toadStage(10).name, 'Adept');
+  assert.equal(toadStage(50).name, 'Sage');
+  assert.equal(toadStage(199).name, 'Sage');
+  assert.equal(toadStage(200).name, 'Legend');
+  assert.equal(toadStage(5).progress, 4 / 9); // 4 of the 9 interactions from 1 to 10
+  assert.equal(toadStage(500).next, null);
+  assert.equal(toadStage(500).progress, 1);
+});
+
+test('renderer: toad is recoloured by stage, never overlaid; ring shows progress', () => {
+  const svg0 = renderPassSvg(sample({ recordedTrades: 0 }));
+  assert.match(svg0, /data-stage="Hatchling"/);
+  assert.doesNotMatch(svg0, /filter="url\(#dojo-toad-/); // grey toad, no tint
+  const svg = renderPassSvg(sample({ recordedTrades: 23 }));
+  assert.match(svg, /data-stage="Adept" data-interactions="23"/);
+  assert.match(svg, /<image [^>]*filter="url\(#dojo-toad-2\)"/);
+  assert.match(svg, /23\/50 to next stage/);
+  // Nothing inside the toad's medallion group but the clip, disc and image
+  const figure = svg.slice(svg.indexOf('data-layer="figure"'), svg.indexOf('data-layer="evolution"'));
+  assert.doesNotMatch(figure, /data-layer="flame"|<path/);
+  assert.equal(renderPassSvg(sample({ recordedTrades: 23 })), svg); // deterministic
+});
+
 test('weight: epochs are whole weeks, weight steps 7 kg per epoch', async () => {
   const { epochsHeldFromDays, weightClassFromEpochs, tenureBonusFromEpochs, EPOCH_DAYS, KG_PER_EPOCH } = await import('../src/aggregator.js');
   assert.equal(EPOCH_DAYS, 7);
