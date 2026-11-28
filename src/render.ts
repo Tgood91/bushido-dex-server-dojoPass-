@@ -1,5 +1,6 @@
 import { NOT_RECORDED, VIRTUES, type PassAttributes, type Rank, type Virtue } from './aggregator.js';
 import { CHAINS } from './chains.js';
+import { HERO_JPEG_BASE64 } from './hero.js';
 
 /**
  * Deterministic layered SVG for a living Dojo Pass. Same attributes give a
@@ -69,7 +70,7 @@ function flame(streak: PassAttributes['checkInStreak']): string {
   if (streak === NOT_RECORDED || streak < 7) return '';
   const s = streak >= 90 ? 1.6 : streak >= 30 ? 1.25 : 1;
   return [
-    `<g data-layer="flame" data-streak="${streak}" transform="translate(${W / 2} 250) scale(${s})">`,
+    `<g data-layer="flame" data-streak="${streak}" transform="translate(${W / 2 + 66} 286) scale(${s * 0.7})">`,
     `<path d="M0 -60 C24 -30 30 -6 18 14 C10 28 -10 28 -18 14 C-30 -6 -20 -26 -6 -36 C-6 -20 4 -14 8 -22 C12 -34 6 -46 0 -60 Z" fill="#FF7A1A"/>`,
     `<path d="M0 -24 C10 -10 10 4 4 12 C0 16 -6 14 -8 8 C-12 -2 -6 -12 0 -24 Z" fill="#FFD23F"/>`,
     `</g>`,
@@ -106,8 +107,10 @@ export function renderPassSvg(a: PassAttributes): string {
     `<text x="${W / 2}" y="78" text-anchor="middle" font-size="16" letter-spacing="6" fill="rgba(255,255,255,0.75)">DOJO PASS</text>`,
     `<text x="${W / 2}" y="126" text-anchor="middle" font-size="40" font-weight="700" fill="#fff">${esc(a.rank)}</text>`,
     `<text x="${W / 2}" y="152" text-anchor="middle" font-size="13" fill="${theme.accent}">${esc(shortAddr(a.holder))} · Home: ${esc(home.name)}${a.practitioner ? ' · Practitioner' : ''}</text>`,
-    // Practitioner silhouette (the armour pieces below dress it as virtues level)
-    `<g data-layer="figure" fill="rgba(255,255,255,0.14)"><circle cx="${W / 2}" cy="214" r="26"/><path d="M${W / 2 - 46} 300 Q${W / 2} 236 ${W / 2 + 46} 300 Z"/></g>`,
+    // Practitioner: the Dojo Pass hero in a white medallion (the image's white background fills it)
+    `<g data-layer="figure"><clipPath id="dojo-hero-clip"><circle cx="${W / 2}" cy="238" r="74"/></clipPath>`,
+    `<circle cx="${W / 2}" cy="238" r="78" fill="#fff" stroke="${theme.accent}" stroke-width="4"/>`,
+    `<image href="data:image/jpeg;base64,${HERO_JPEG_BASE64}" x="${W / 2 - 74}" y="164" width="148" height="148" clip-path="url(#dojo-hero-clip)" preserveAspectRatio="xMidYMid slice"/></g>`,
     // 4. Streak flame
     flame(a.checkInStreak),
     // Stats row
