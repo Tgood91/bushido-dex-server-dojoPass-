@@ -70,10 +70,10 @@ function flame(streak: PassAttributes['checkInStreak']): string {
   if (streak === NOT_RECORDED || streak < 7) return '';
   const s = streak >= 90 ? 1.6 : streak >= 30 ? 1.25 : 1;
   return [
-    `<g data-layer="flame" data-streak="${streak}" transform="translate(${W / 2 + 66} 286) scale(${s * 0.7})">`,
+    `<g data-layer="flame" data-streak="${streak}" transform="translate(${W / 2 + 66} 286) scale(${s})"><g transform="scale(0.7)">`,
     `<path d="M0 -60 C24 -30 30 -6 18 14 C10 28 -10 28 -18 14 C-30 -6 -20 -26 -6 -36 C-6 -20 4 -14 8 -22 C12 -34 6 -46 0 -60 Z" fill="#FF7A1A"/>`,
     `<path d="M0 -24 C10 -10 10 4 4 12 C0 16 -6 14 -8 8 C-12 -2 -6 -12 0 -24 Z" fill="#FFD23F"/>`,
-    `</g>`,
+    `</g></g>`,
   ].join('');
 }
 
