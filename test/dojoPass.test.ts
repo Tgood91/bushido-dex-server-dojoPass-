@@ -191,3 +191,32 @@ test('metadata: edition badges are named and linked by token ID', async () => {
 test('loadChains rejects a malformed edition address', () => {
   assert.throws(() => loadChains({ DNA_EDITION_BASE_SEPOLIA: '0xnope' }), /not an address/);
 });
+
+test('toad evolves with on-chain interactions: stage thresholds 0/1/10/50/200', async () => {
+  const { toadStage } = await import('../src/render.js');
+  assert.equal(toadStage(NOT_RECORDED).name, 'Hatchling');
+  assert.equal(toadStage(0).name, 'Hatchling');
+  assert.equal(toadStage(1).name, 'Apprentice');
+  assert.equal(toadStage(9).name, 'Apprentice');
+  assert.equal(toadStage(10).name, 'Adept');
+  assert.equal(toadStage(50).name, 'Sage');
+  assert.equal(toadStage(199).name, 'Sage');
+  assert.equal(toadStage(200).name, 'Legend');
+  assert.equal(toadStage(5).progress, 4 / 9); // 4 of the 9 interactions from 1 to 10
+  assert.equal(toadStage(500).next, null);
+  assert.equal(toadStage(500).progress, 1);
+});
+
+test('renderer: toad is recoloured by stage, never overlaid; ring shows progress', () => {
+  const svg0 = renderPassSvg(sample({ recordedTrades: 0 }));
+  assert.match(svg0, /data-stage="Hatchling"/);
+  assert.doesNotMatch(svg0, /filter="url\(#dojo-toad-/); // grey toad, no tint
+  const svg = renderPassSvg(sample({ recordedTrades: 23 }));
+  assert.match(svg, /data-stage="Adept" data-interactions="23"/);
+  assert.match(svg, /<image [^>]*filter="url\(#dojo-toad-2\)"/);
+  assert.match(svg, /23\/50 to next stage/);
+  // Nothing inside the toad's medallion group but the clip, disc and image
+  const figure = svg.slice(svg.indexOf('data-layer="figure"'), svg.indexOf('data-layer="evolution"'));
+  assert.doesNotMatch(figure, /data-layer="flame"|<path/);
+  assert.equal(renderPassSvg(sample({ recordedTrades: 23 })), svg); // deterministic
+});

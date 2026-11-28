@@ -36,6 +36,38 @@ const PIECE: Record<Virtue, { kanji: string; piece: string; color: string; glyph
   Jisei: { kanji: '自制', piece: 'Sheath', color: '#2C2C2C', glyph: 'M10 46 L44 12 Q50 8 52 14 L18 52 Q12 54 10 46 Z' },
 };
 
+/**
+ * The toad evolves with on-chain interactions (HONOR recorded trades): each stage recolours its
+ * grey body, keeping the black outline and white belly, and the ring around it fills one step per
+ * interaction toward the next stage. Nothing is drawn over the toad itself.
+ */
+export const TOAD_STAGES = [
+  { from: 0, name: 'Hatchling', tint: null },
+  { from: 1, name: 'Apprentice', tint: '#8FD3FF' },
+  { from: 10, name: 'Adept', tint: '#5FD6A0' },
+  { from: 50, name: 'Sage', tint: '#B68CFF' },
+  { from: 200, name: 'Legend', tint: '#FFC93C' },
+] as const;
+
+export function toadStage(trades: PassAttributes['recordedTrades']) {
+  const n = trades === NOT_RECORDED ? 0 : Math.max(0, Math.floor(trades));
+  let i = 0;
+  while (i + 1 < TOAD_STAGES.length && n >= TOAD_STAGES[i + 1].from) i++;
+  const next = TOAD_STAGES[i + 1];
+  const progress = next ? (n - TOAD_STAGES[i].from) / (next.from - TOAD_STAGES[i].from) : 1;
+  return { index: i, ...TOAD_STAGES[i], interactions: n, next: next ? next.from : null, progress };
+}
+
+const hex = (h: string) => [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16) / 255);
+const r3 = (x: number) => Math.round(x * 1000) / 1000;
+
+/** Piecewise-linear per channel: black stays black, white stays white, greys take the tint. */
+function tintFilter(id: string, tint: string): string {
+  const [cr, cg, cb] = hex(tint);
+  const f = (ch: 'R' | 'G' | 'B', c: number) => `<feFunc${ch} type="table" tableValues="0 ${r3(c * 0.55)} ${r3(c)} 1"/>`;
+  return `<filter id="${id}" color-interpolation-filters="sRGB"><feComponentTransfer>${f('R', cr)}${f('G', cg)}${f('B', cb)}</feComponentTransfer></filter>`;
+}
+
 function esc(s: string): string {
   return s.replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]!);
 }
@@ -82,6 +114,10 @@ export function renderPassSvg(a: PassAttributes): string {
   const theme = CHAIN_THEME[home.family];
   const frame = FRAME[a.rank];
   const fw = frame.width;
+  const toad = toadStage(a.recordedTrades);
+  const tintId = `dojo-toad-${toad.index}`;
+  const RING_R = 84;
+  const ringLen = 2 * Math.PI * RING_R;
 
   const slots = VIRTUES.map((v, i) => {
     const col = i % 4;
@@ -95,7 +131,7 @@ export function renderPassSvg(a: PassAttributes): string {
 
   return [
     `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${W} ${H}" width="${W}" height="${H}" font-family="Helvetica, Arial, sans-serif">`,
-    `<defs><linearGradient id="dojo-bg-${a.homeChain}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${theme.top}"/><stop offset="1" stop-color="${theme.bottom}"/></linearGradient></defs>`,
+    `<defs><linearGradient id="dojo-bg-${a.homeChain}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${theme.top}"/><stop offset="1" stop-color="${theme.bottom}"/></linearGradient>${toad.tint ? tintFilter(tintId, toad.tint) : ''}</defs>`,
     // 1. Background: Home Chain colour scheme
     `<rect data-layer="background" data-chain="${a.homeChain}" width="${W}" height="${H}" fill="url(#dojo-bg-${a.homeChain})"/>`,
     // 2. Frame: rank tier
@@ -106,11 +142,17 @@ export function renderPassSvg(a: PassAttributes): string {
     // Header
     `<text x="${W / 2}" y="78" text-anchor="middle" font-size="16" letter-spacing="6" fill="rgba(255,255,255,0.75)">DOJO PASS</text>`,
     `<text x="${W / 2}" y="126" text-anchor="middle" font-size="40" font-weight="700" fill="#fff">${esc(a.rank)}</text>`,
-    `<text x="${W / 2}" y="152" text-anchor="middle" font-size="13" fill="${theme.accent}">${esc(shortAddr(a.holder))} · Home: ${esc(home.name)}${a.practitioner ? ' · Practitioner' : ''}</text>`,
+    `<text x="${W / 2}" y="146" text-anchor="middle" font-size="13" fill="${theme.accent}">${esc(shortAddr(a.holder))} · Home: ${esc(home.name)}${a.practitioner ? ' · Practitioner' : ''}</text>`,
     // Practitioner: the Dojo Pass hero in a white medallion (the image's white background fills it)
     `<g data-layer="figure"><clipPath id="dojo-hero-clip"><circle cx="${W / 2}" cy="238" r="74"/></clipPath>`,
     `<circle cx="${W / 2}" cy="238" r="78" fill="#fff" stroke="${theme.accent}" stroke-width="4"/>`,
-    `<image href="data:image/jpeg;base64,${HERO_JPEG_BASE64}" x="${W / 2 - 74}" y="164" width="148" height="148" clip-path="url(#dojo-hero-clip)" preserveAspectRatio="xMidYMid slice"/></g>`,
+    `<image href="data:image/jpeg;base64,${HERO_JPEG_BASE64}" x="${W / 2 - 74}" y="164" width="148" height="148" clip-path="url(#dojo-hero-clip)" preserveAspectRatio="xMidYMid slice"${toad.tint ? ` filter="url(#${tintId})"` : ''}/></g>`,
+    // Evolution: ring fills one step per on-chain interaction toward the next stage (outside the toad)
+    `<g data-layer="evolution" data-stage="${toad.name}" data-interactions="${toad.interactions}">`,
+    `<circle cx="${W / 2}" cy="238" r="${RING_R}" fill="none" stroke="rgba(255,255,255,0.16)" stroke-width="4"/>`,
+    toad.progress > 0 ? `<circle cx="${W / 2}" cy="238" r="${RING_R}" fill="none" stroke="${toad.tint ?? '#FFFFFF'}" stroke-width="4" stroke-linecap="round" stroke-dasharray="${r3(ringLen * toad.progress)} ${r3(ringLen)}" transform="rotate(-90 ${W / 2} 238)"/>` : '',
+    `<text x="${W / 2}" y="340" text-anchor="middle" font-size="12" fill="rgba(255,255,255,0.8)">${esc(toad.name)} · ${toad.next === null ? `${toad.interactions} on-chain interactions` : `${toad.interactions}/${toad.next} to next stage`}</text>`,
+    `</g>`,
     // 4. Streak flame
     flame(a.checkInStreak),
     // Stats row
