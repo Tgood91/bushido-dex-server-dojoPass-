@@ -1,0 +1,26 @@
+# Render Blueprint that only defines shared, NON-SECRET configuration.
+# Secrets (UNISWAP_API_KEY, ZERION_API_KEY, FAUCET_ETH_WALLET_KEY, ...) never go here:
+# they stay on each service and are entered in the Render Dashboard.
+# Link the group to a service in Dashboard > service > Environment > Link Environment Group.
+# Service-level variables override group variables with the same name.
+envVarGroups:
+  - name: bushido-shared
+    envVars:
+      - key: NODE_VERSION
+        value: "22"
+      - key: TRUST_PROXY
+        value: "1"
+      - key: VITE_APP_NAME
+        value: Bushido-dApp
+      - key: VITE_APP_DESCRIPTION
+        value: Best-price swaps and bridging across Monad, Base, Optimism, Ink and Unichain
+      - key: VITE_APP_URL
+        value: https://bushido-dapp.onrender.com
+      - key: VITE_PROJECT_ID   # Reown/WalletConnect project ID: public, shipped in the browser bundle
+        value: 8576e629e02c232cbc09dcc9f962d953
+      - key: WS_PRODUCTS
+        value: BTC-USD,ETH-USD
+      - key: DOJO_TRAITS_URL
+        value: https://dojo-pass-traits.onrender.com
+      - key: DOJO_HUB_URL
+        value: https://bushido-dojo.onrender.com
