@@ -147,3 +147,47 @@ test('testnet: home chain is the earliest pass among configured testnets', async
 test('loadChains rejects a malformed registry address', () => {
   assert.throws(() => loadChains({ DOJO_PASS_MONAD_TESTNET: '0x123' }), /not an address/);
 });
+
+test('edition tokenId param: positive decimals only', async () => {
+  const { editionTokenIdFromParam } = await import('../src/routes.js');
+  assert.equal(editionTokenIdFromParam('1'), 1n);
+  assert.equal(editionTokenIdFromParam('42'), 42n);
+  assert.equal(editionTokenIdFromParam('0'), null);
+  assert.equal(editionTokenIdFromParam('-1'), null);
+  assert.equal(editionTokenIdFromParam('0x01'), null);
+  assert.equal(editionTokenIdFromParam('1e3'), null);
+});
+
+test('edition: tokenId resolves to holder via ownerOf; missing badge and unconfigured chain are errors', async () => {
+  const { resolveEditionHolder, NoSuchBadgeError, EditionNotConfiguredError } = await import('../src/routes.js');
+  const EDITION = '0xa7605791758eF1D664D5c3a8639df41152069E79';
+  const chains = loadChains({ DOJO_PASS_BASE_SEPOLIA: TEST_REGISTRY, DNA_EDITION_BASE_SEPOLIA: EDITION });
+  assert.equal(chains['base-sepolia'].edition, EDITION);
+  const seen: bigint[] = [];
+  const reader = {
+    async ownerOf(cfg: any, id: bigint) {
+      seen.push(id);
+      assert.equal(cfg.edition, EDITION);
+      return id === 1n ? (HOLDER.toLowerCase() as `0x${string}`) : null;
+    },
+  };
+  assert.equal(await resolveEditionHolder('base-sepolia', 1n, reader, chains), HOLDER); // checksummed
+  await assert.rejects(resolveEditionHolder('base-sepolia', 2n, reader, chains), NoSuchBadgeError);
+  await assert.rejects(resolveEditionHolder('monad-testnet', 1n, reader, chains), EditionNotConfiguredError);
+  assert.deepEqual(seen, [1n, 2n]); // unconfigured chain never reaches the reader
+});
+
+test('metadata: edition badges are named and linked by token ID', async () => {
+  const NOW = 1_800_000_000;
+  const a = await getPassAttributes('base', HOLDER, stubReader({ honor: 40 }), NOW);
+  const meta = buildMetadata(a, 'https://x.test/', { tokenId: 7n });
+  assert.equal(meta.name, 'Dojo Pass DNA #7');
+  assert.equal(meta.image, 'https://x.test/api/dojo-pass/base/edition/7/image.svg');
+  assert.equal(meta.external_url, 'https://x.test/api/dojo-pass/base/edition/7/metadata');
+  const legacy = buildMetadata(a, 'https://x.test');
+  assert.equal(legacy.image, `https://x.test/api/dojo-pass/base/${HOLDER}/image.svg`);
+});
+
+test('loadChains rejects a malformed edition address', () => {
+  assert.throws(() => loadChains({ DNA_EDITION_BASE_SEPOLIA: '0xnope' }), /not an address/);
+});

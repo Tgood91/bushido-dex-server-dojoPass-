@@ -29,6 +29,8 @@ export interface ChainConfig {
   rpc?: string;
   /** Dojo Pass registry (hasDojoPass / passPurchasedAt / isPractitioner). Undefined = not configured. */
   dojoPass?: Address;
+  /** DojoPassDNAEdition on this chain (sequential badge IDs, owner-synced). Undefined = not deployed. */
+  edition?: Address;
   /** HONOR feed read for holders on this network, if any. */
   honor?: { chain: ChainKey; address: Address };
 }
@@ -53,20 +55,24 @@ export function loadChains(env: NodeJS.ProcessEnv = process.env): Record<ChainKe
     base: {
       key: 'base', name: 'Base', family: 'base', network: 'mainnet', chain: base, rpc: rpc('base'),
       dojoPass: '0x6B6A971a0aaab34E70659E0723AD0dCe129f7D9c',
+      edition: envAddress('DNA_EDITION_BASE', env),
       honor: { chain: 'monad', address: HONOR_MONAD },
     },
     monad: {
       key: 'monad', name: 'Monad', family: 'monad', network: 'mainnet', chain: monad, rpc: rpc('monad'),
       dojoPass: '0x2647faf3aaA708D0B9a110744790E1f637FCca53',
+      edition: envAddress('DNA_EDITION_MONAD', env),
       honor: { chain: 'monad', address: HONOR_MONAD },
     },
     'base-sepolia': {
       key: 'base-sepolia', name: 'Base Sepolia', family: 'base', network: 'testnet', chain: baseSepolia,
       rpc: rpc('base-sepolia'), dojoPass: envAddress('DOJO_PASS_BASE_SEPOLIA', env),
+      edition: envAddress('DNA_EDITION_BASE_SEPOLIA', env),
     },
     'monad-testnet': {
       key: 'monad-testnet', name: 'Monad Testnet', family: 'monad', network: 'testnet', chain: monadTestnet,
       rpc: rpc('monad-testnet'), dojoPass: envAddress('DOJO_PASS_MONAD_TESTNET', env),
+      edition: envAddress('DNA_EDITION_MONAD_TESTNET', env),
     },
   };
 }
@@ -78,6 +84,11 @@ export const dojoPassAbi = [
   { type: 'function', name: 'hasDojoPass', stateMutability: 'view', inputs: [{ name: 'a', type: 'address' }], outputs: [{ type: 'bool' }] },
   { type: 'function', name: 'passPurchasedAt', stateMutability: 'view', inputs: [{ name: 'a', type: 'address' }], outputs: [{ type: 'uint256' }] },
   { type: 'function', name: 'isPractitioner', stateMutability: 'view', inputs: [{ name: 'a', type: 'address' }], outputs: [{ type: 'bool' }] },
+] as const;
+
+/** DojoPassDNAEdition: the only read the server needs is who holds a badge. */
+export const editionAbi = [
+  { type: 'function', name: 'ownerOf', stateMutability: 'view', inputs: [{ name: 'tokenId', type: 'uint256' }], outputs: [{ type: 'address' }] },
 ] as const;
 
 export const honorAbi = [

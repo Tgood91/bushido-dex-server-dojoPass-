@@ -12,7 +12,8 @@ const num = (trait_type: string, value: number, max_value?: number): Attr =>
 const maybeNum = (trait_type: string, value: number | typeof NOT_RECORDED): Attr =>
   value === NOT_RECORDED ? { trait_type, value } : num(trait_type, value);
 
-export function buildMetadata(a: PassAttributes, baseUrl: string) {
+/** Pass `edition` when serving a DojoPassDNAEdition badge: names and links use its token ID. */
+export function buildMetadata(a: PassAttributes, baseUrl: string, edition?: { tokenId: bigint }) {
   const pending: string[] = [];
   if (a.recordedTrades === NOT_RECORDED) pending.push('trades');
   if (a.disciplineVolumeUsd === NOT_RECORDED) pending.push('swap volume');
@@ -36,14 +37,15 @@ export function buildMetadata(a: PassAttributes, baseUrl: string) {
   ];
 
   const root = baseUrl.replace(/\/$/, '');
+  const path = edition ? `${root}/api/dojo-pass/${a.chain}/edition/${edition.tokenId}` : `${root}/api/dojo-pass/${a.chain}/${a.holder}`;
   return {
-    name: `Dojo Pass · ${a.holder.slice(0, 6)}…${a.holder.slice(-4)}`,
+    name: edition ? `Dojo Pass DNA #${edition.tokenId}` : `Dojo Pass · ${a.holder.slice(0, 6)}…${a.holder.slice(-4)}`,
     description:
       'A living record of practice. This pass evolves with its holder\'s trades, check-ins and virtues.' +
       (pending.length ? ` Not yet recorded on-chain: ${pending.join('; ')}.` : '') +
       ' The app view is live; marketplaces update when they re-fetch metadata.',
-    image: `${root}/api/dojo-pass/${a.chain}/${a.holder}/image.svg`,
-    external_url: `${root}/api/dojo-pass/${a.chain}/${a.holder}/metadata`,
+    image: `${path}/image.svg`,
+    external_url: `${path}/metadata`,
     attributes,
   };
 }

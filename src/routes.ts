@@ -1,8 +1,8 @@
 import { createHash } from 'node:crypto';
 import { Router, type Request, type Response } from 'express';
-import { getAddress, isAddress } from 'viem';
+import { ContractFunctionRevertedError, getAddress, isAddress, type Address } from 'viem';
 import { ChainNotConfiguredError, NoPassError, getPassAttributes, type PassAttributes } from './aggregator.js';
-import { CHAINS, CHAIN_KEYS, type ChainKey } from './chains.js';
+import { CHAINS, CHAIN_KEYS, clientFor, editionAbi, type ChainConfig, type ChainKey } from './chains.js';
 import { buildMetadata } from './metadata.js';
 import { renderPassSvg } from './render.js';
 
@@ -37,19 +37,104 @@ export function holderFromParam(p: string): `0x${string}` | null {
   return getAddress(`0x${id.toString(16).padStart(40, '0')}`);
 }
 
-async function load(req: Request, res: Response): Promise<PassAttributes | null> {
+/** DojoPassDNAEdition token IDs are sequential decimals from 1. */
+export function editionTokenIdFromParam(p: string): bigint | null {
+  if (!/^\d{1,78}$/.test(p)) return null;
+  const id = BigInt(p);
+  return id === 0n || id >= 1n << 256n ? null : id;
+}
+
+/** Who holds an edition badge. null when the token does not exist (ownerOf reverts). */
+export interface EditionReader {
+  ownerOf(cfg: ChainConfig, tokenId: bigint): Promise<Address | null>;
+}
+
+export const rpcEditionReader: EditionReader = {
+  async ownerOf(cfg, tokenId) {
+    try {
+      return await clientFor(cfg.key).readContract({ address: cfg.edition!, abi: editionAbi, functionName: 'ownerOf', args: [tokenId] });
+    } catch (e) {
+      // A revert means no such badge; anything else (RPC down) is a real error.
+      if (e instanceof Error && 'walk' in e && (e as { walk: (f: (x: unknown) => boolean) => unknown }).walk((x) => x instanceof ContractFunctionRevertedError)) return null;
+      throw e;
+    }
+  },
+};
+
+export class EditionNotConfiguredError extends Error {
+  constructor(chain: ChainKey) {
+    super(`No DojoPassDNAEdition configured for ${chain}`);
+  }
+}
+
+export class NoSuchBadgeError extends Error {
+  constructor(chain: ChainKey, tokenId: bigint) {
+    super(`No Dojo Pass DNA badge #${tokenId} on ${chain}`);
+  }
+}
+
+/** Resolve an edition token ID to its holder via ownerOf on that chain's edition. */
+export async function resolveEditionHolder(
+  chain: ChainKey,
+  tokenId: bigint,
+  reader: EditionReader = rpcEditionReader,
+  chains: Record<ChainKey, ChainConfig> = CHAINS,
+): Promise<Address> {
+  const cfg = chains[chain];
+  if (!cfg.edition) throw new EditionNotConfiguredError(chain);
+  const holder = await reader.ownerOf(cfg, tokenId);
+  if (!holder) throw new NoSuchBadgeError(chain, tokenId);
+  return getAddress(holder);
+}
+
+function chainParam(req: Request, res: Response): ChainKey | null {
   const chain = String(req.params.chain);
-  const holder = holderFromParam(String(req.params.id));
   if (!CHAIN_KEYS.includes(chain as ChainKey)) {
     res.status(400).json({ error: `chain must be one of ${CHAIN_KEYS.join(', ')}` });
     return null;
   }
+  return chain as ChainKey;
+}
+
+async function load(req: Request, res: Response): Promise<PassAttributes | null> {
+  const chain = chainParam(req, res);
+  if (!chain) return null;
+  const holder = holderFromParam(String(req.params.id));
   if (!holder) {
     res.status(400).json({ error: 'invalid address or tokenId' });
     return null;
   }
+  return attributesFor(chain, holder, res);
+}
+
+/** Edition route: tokenId -> ownerOf -> holder -> attributes. */
+async function loadEdition(req: Request, res: Response): Promise<{ a: PassAttributes; tokenId: bigint } | null> {
+  const chain = chainParam(req, res);
+  if (!chain) return null;
+  const tokenId = editionTokenIdFromParam(String(req.params.tokenId));
+  if (tokenId === null) {
+    res.status(400).json({ error: 'invalid edition tokenId' });
+    return null;
+  }
+  let holder: Address;
   try {
-    return await getPassAttributes(chain as ChainKey, holder);
+    holder = await resolveEditionHolder(chain, tokenId);
+  } catch (e) {
+    if (e instanceof NoSuchBadgeError) res.status(404).json({ error: e.message });
+    else if (e instanceof EditionNotConfiguredError) res.status(503).json({ error: e.message });
+    else {
+      console.error('dojo-pass edition error:', e);
+      res.status(502).json({ error: 'Failed to read badge owner from chain' });
+    }
+    return null;
+  }
+  const a = await attributesFor(chain, holder, res);
+  return a ? { a, tokenId } : null;
+}
+
+async function attributesFor(chain: ChainKey, holder: Address, res: Response): Promise<PassAttributes | null> {
+  try {
+    return await getPassAttributes(chain, holder);
   } catch (e) {
     if (e instanceof NoPassError) res.status(404).json({ error: e.message });
     else if (e instanceof ChainNotConfiguredError) res.status(503).json({ error: e.message });
@@ -75,6 +160,19 @@ dojoPassRouter.get(['/api/dojo-pass/:chain/:id/metadata', '/api/dojo-pass/:chain
   const a = await load(req, res);
   if (!a) return;
   res.set('Cache-Control', 'public, max-age=300').json(buildMetadata(a, baseUrl(req)));
+});
+
+// DojoPassDNAEdition: baseURI = https://<host>/api/dojo-pass/<chain>/edition/ so tokenURI(id) lands here.
+dojoPassRouter.get(['/api/dojo-pass/:chain/edition/:tokenId/metadata', '/api/dojo-pass/:chain/edition/:tokenId'], async (req, res) => {
+  const r = await loadEdition(req, res);
+  if (!r) return;
+  res.set('Cache-Control', 'public, max-age=300').json(buildMetadata(r.a, baseUrl(req), { tokenId: r.tokenId }));
+});
+
+dojoPassRouter.get('/api/dojo-pass/:chain/edition/:tokenId/image.svg', async (req, res) => {
+  const r = await loadEdition(req, res);
+  if (!r) return;
+  res.set('Cache-Control', 'public, max-age=300').type('image/svg+xml').send(cachedSvg(r.a));
 });
 
 dojoPassRouter.get('/api/dojo-pass/:chain/:id/image.svg', async (req, res) => {
