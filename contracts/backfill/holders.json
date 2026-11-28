@@ -1,0 +1,47 @@
+{
+  "note": "Snapshot of current Dojo Pass holders for the DojoPassDNAEdition backfill. Candidates from registry logs (Etherscan V2), each confirmed with hasDojoPass on-chain. No PassRevoked events on either registry. Re-run backfill/scan.mjs right before the backfill: holders can change.",
+  "takenAt": "2026-11-28",
+  "base": {
+    "chainId": 8453,
+    "registry": "0x6B6A971a0aaab34E70659E0723AD0dCe129f7D9c",
+    "confirmedAtBlock": "63573108",
+    "eventsScanned": 6,
+    "holderCount": 1,
+    "holders": [
+      {
+        "holder": "0xBA397fAae1D5Fe10C0356f2e585bef34577ab111",
+        "via": "granted",
+        "syncMintCalldata": "0xf6993592000000000000000000000000ba397faae1d5fe10c0356f2e585bef34577ab111"
+      }
+    ]
+  },
+  "monad": {
+    "chainId": 143,
+    "registry": "0x2647faf3aaA708D0B9a110744790E1f637FCca53",
+    "confirmedAtBlock": "126266960",
+    "eventsScanned": 7,
+    "holderCount": 4,
+    "holders": [
+      {
+        "holder": "0xBA397fAae1D5Fe10C0356f2e585bef34577ab111",
+        "via": "purchased",
+        "syncMintCalldata": "0xf6993592000000000000000000000000ba397faae1d5fe10c0356f2e585bef34577ab111"
+      },
+      {
+        "holder": "0x00EA354571962aFdd7e82aF6aC07797206838BEf",
+        "via": "purchased",
+        "syncMintCalldata": "0xf699359200000000000000000000000000ea354571962afdd7e82af6ac07797206838bef"
+      },
+      {
+        "holder": "0x4DC07B1c2167CC1aAAa75424b3229Bc55C6186f8",
+        "via": "granted",
+        "syncMintCalldata": "0xf69935920000000000000000000000004dc07b1c2167cc1aaaa75424b3229bc55c6186f8"
+      },
+      {
+        "holder": "0xd0013E8944008cDA7Ca8e81b3ACc0f9438871745",
+        "via": "purchased",
+        "syncMintCalldata": "0xf6993592000000000000000000000000d0013e8944008cda7ca8e81b3acc0f9438871745"
+      }
+    ]
+  }
+}
