@@ -3,7 +3,7 @@ import { Router, type Request, type Response } from 'express';
 import { ContractFunctionRevertedError, getAddress, isAddress, type Address } from 'viem';
 import { ChainNotConfiguredError, NoPassError, getPassAttributes, type PassAttributes } from './aggregator.js';
 import { CHAINS, CHAIN_KEYS, clientFor, editionAbi, type ChainConfig, type ChainKey } from './chains.js';
-import { buildMetadata } from './metadata.js';
+import { buildContractMetadata, buildMetadata } from './metadata.js';
 import { renderPassSvg } from './render.js';
 
 // Same attributes -> same SVG; keyed by attribute hash so a change regenerates.
@@ -163,6 +163,13 @@ dojoPassRouter.get(['/api/dojo-pass/:chain/:id/metadata', '/api/dojo-pass/:chain
 });
 
 // DojoPassDNAEdition: baseURI = https://<host>/api/dojo-pass/<chain>/edition/ so tokenURI(id) lands here.
+// Collection metadata for contractURI. Registered before the :tokenId routes so "contract.json" is never read as an ID.
+dojoPassRouter.get('/api/dojo-pass/:chain/edition/contract.json', (req, res) => {
+  const chain = chainParam(req, res);
+  if (!chain) return;
+  res.set('Cache-Control', 'public, max-age=3600').json(buildContractMetadata(CHAINS[chain].name));
+});
+
 dojoPassRouter.get(['/api/dojo-pass/:chain/edition/:tokenId/metadata', '/api/dojo-pass/:chain/edition/:tokenId'], async (req, res) => {
   const r = await loadEdition(req, res);
   if (!r) return;
