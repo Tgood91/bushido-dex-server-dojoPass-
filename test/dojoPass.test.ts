@@ -292,3 +292,23 @@ test('metadata: weight attributes are number traits except Weight Class', async 
   assert.equal(per['Weight Carried (kg)'], 259);
   assert.equal(per['Weight per Day (kg)'], 0.71);
 });
+
+test('edition contract.json: collection metadata, served before the tokenId route', async () => {
+  const { app } = await import('../src/app.js');
+  const server = app.listen(0);
+  const port = (server.address() as { port: number }).port;
+  try {
+    const r = await fetch(`http://127.0.0.1:${port}/api/dojo-pass/base/edition/contract.json`);
+    assert.equal(r.status, 200);
+    const j = await r.json();
+    assert.equal(j.name, 'Dojo Pass DNA');
+    assert.match(j.description, /on Base\./);
+    assert.equal(j.image, 'https://bushido-dojo.onrender.com/toad.jpg');
+    assert.equal(j.external_link, 'https://bushido-dojo.onrender.com');
+    assert.equal('seller_fee_basis_points' in j, false); // soulbound, no royalties
+    const bad = await fetch(`http://127.0.0.1:${port}/api/dojo-pass/nope/edition/contract.json`);
+    assert.equal(bad.status, 400);
+  } finally {
+    server.close();
+  }
+});

@@ -53,3 +53,21 @@ export function buildMetadata(a: PassAttributes, baseUrl: string, edition?: { to
     attributes,
   };
 }
+
+/** Hub that hosts the collection art and the human-facing pass page. */
+export const DOJO_HUB_URL = 'https://bushido-dojo.onrender.com';
+
+/**
+ * Collection-level metadata for DojoPassDNAEdition.contractURI (OpenSea convention).
+ * Soulbound and fee-free, so there are no royalty fields.
+ */
+export function buildContractMetadata(chainName: string) {
+  return {
+    name: 'Dojo Pass DNA',
+    description:
+      `One living, soulbound badge per Dojo Pass holder on ${chainName}. It mirrors the Dojo Pass registry and evolves ` +
+      'with its holder\'s trades, check-ins, virtues and the weight of time held. Badges cannot be transferred or sold.',
+    image: `${DOJO_HUB_URL}/toad.jpg`,
+    external_link: DOJO_HUB_URL,
+  };
+}

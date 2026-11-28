@@ -8,6 +8,7 @@ Do Base first, prove it, then repeat for Monad.
 | Chain ID | 8453 | 143 |
 | Live registry (`DOJO_PASS`) | `0x6B6A971a0aaab34E70659E0723AD0dCe129f7D9c` | `0x2647faf3aaA708D0B9a110744790E1f637FCca53` |
 | Base URI | `https://dojo-pass-traits.onrender.com/api/dojo-pass/base/edition/` | `https://dojo-pass-traits.onrender.com/api/dojo-pass/monad/edition/` |
+| Contract URI | `https://dojo-pass-traits.onrender.com/api/dojo-pass/base/edition/contract.json` | `https://dojo-pass-traits.onrender.com/api/dojo-pass/monad/edition/contract.json` |
 | Holders to backfill (2026-11-28) | 1 | 4 |
 | Deploy cost (dry run) | about 2.2M gas, about 0.000024 ETH | not simulated |
 
@@ -50,7 +51,7 @@ On Render `dojo-pass-traits`, set `DNA_EDITION_BASE=$ED`. Then check `https://do
 ```bash
 R=https://mainnet.base.org
 cast send $ED 'setBaseURI(string)' 'https://dojo-pass-traits.onrender.com/api/dojo-pass/base/edition/' --rpc-url $R --ledger
-cast send $ED 'setContractURI(string)' '<collection metadata URL>' --rpc-url $R --ledger
+cast send $ED 'setContractURI(string)' 'https://dojo-pass-traits.onrender.com/api/dojo-pass/base/edition/contract.json' --rpc-url $R --ledger
 cast send $ED 'unpause()' --rpc-url $R --ledger
 # backfill: one syncMint per holder in backfill/holders.json (calldata is pre-encoded there)
 cast send $ED 'syncMint(address)' 0xBA397fAae1D5Fe10C0356f2e585bef34577ab111 --rpc-url $R --ledger
@@ -64,6 +65,7 @@ backfill. Unpausing first exposes nothing: only the owner can sync, and badges n
 
 - `totalSupply()` equals the holder count, and `badgeOf(holder)` is non-zero for each holder.
 - `tokenURI(1)` resolves to JSON named "Dojo Pass DNA #1", and its image renders.
+- `contractURI()` resolves to the collection JSON ("Dojo Pass DNA", the toad image, no royalty fields: badges are soulbound).
 - `syncMint` for a non-holder reverts with `NoRegistryPass`.
 
 The whole sequence (deploy, setBaseURI, setContractURI, unpause, backfill, read back) was rehearsed on a local anvil
@@ -71,7 +73,6 @@ fork of Base mainnet at block ~63.57M, signed as `0xBA39…b111` through imperso
 
 ## Open items
 
-- **Collection metadata:** the trait service has no `contractURI` route yet. Set it once one exists, or leave it empty.
 - **Monad:** repeat steps 1 to 5 with chain 143, the Monad registry and the `monad` base URI. Monad has 4 holders.
 - **Ongoing sync:** new passes and revocations need an owner-run `syncMint` or `syncRevoke`. The agent job
   `dna.sync.prepare` can build the unsigned transactions. A background syncer with its own key is out of scope for v1.
