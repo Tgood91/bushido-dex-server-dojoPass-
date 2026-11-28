@@ -312,3 +312,36 @@ test('edition contract.json: collection metadata, served before the tokenId rout
     server.close();
   }
 });
+
+test('cache: read-through hits, misses, never caches errors, and fails open', async () => {
+  const { readThrough, noStore, storeFromEnv } = await import('../src/cache.js');
+  const mem = new Map<string, string>();
+  const store = { async get(k: string) { return mem.get(k) ?? null; }, async set(k: string, v: string) { mem.set(k, v); }, status: () => 'redis' as const };
+  let calls = 0;
+  const load = async () => { calls++; return { n: 42 }; };
+  assert.deepEqual(await readThrough(store, 'k', 300, load), { n: 42 });
+  assert.deepEqual(await readThrough(store, 'k', 300, load), { n: 42 });
+  assert.equal(calls, 1); // second read served from cache
+
+  await assert.rejects(readThrough(store, 'bad', 300, async () => { throw new Error('no pass'); }), /no pass/);
+  assert.equal(mem.has('bad'), false); // errors are not cached
+
+  const broken = { async get(): Promise<string | null> { throw new Error('down'); }, async set() { throw new Error('down'); }, status: () => 'error' as const };
+  assert.deepEqual(await readThrough(broken, 'k', 300, async () => 'fresh'), 'fresh'); // fail-open
+
+  assert.equal(await readThrough(noStore, 'k', 300, async () => 7), 7);
+  assert.equal(storeFromEnv({}).status(), 'off');
+});
+
+test('health reports cache status (off without REDIS_URL)', async () => {
+  const { app } = await import('../src/app.js');
+  const server = app.listen(0);
+  try {
+    const port = (server.address() as { port: number }).port;
+    const j = await (await fetch(`http://127.0.0.1:${port}/health`)).json();
+    assert.equal(j.status, 'ok');
+    assert.equal(j.cache, 'off');
+  } finally {
+    server.close();
+  }
+});

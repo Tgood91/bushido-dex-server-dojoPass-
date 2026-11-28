@@ -4,7 +4,9 @@
   "version": "1.0.0",
   "description": "Dojo Pass DNA trait service: living ERC-721 metadata and SVG for Dojo Pass holders",
   "type": "module",
-  "engines": { "node": ">=20" },
+  "engines": {
+    "node": ">=20"
+  },
   "scripts": {
     "build": "tsc -p tsconfig.json",
     "start": "node dist/src/server.js",
@@ -15,6 +17,7 @@
   },
   "dependencies": {
     "express": "4.22.3",
+    "redis": "4.7.0",
     "viem": "2.21.53"
   },
   "devDependencies": {

@@ -5,6 +5,10 @@ import { ChainNotConfiguredError, NoPassError, getPassAttributes, type PassAttri
 import { CHAINS, CHAIN_KEYS, clientFor, editionAbi, type ChainConfig, type ChainKey } from './chains.js';
 import { buildContractMetadata, buildMetadata } from './metadata.js';
 import { renderPassSvg } from './render.js';
+import { BADGE_TTL_SECONDS, readThrough, storeFromEnv } from './cache.js';
+
+// Badge-read cache (Render Key Value via REDIS_URL). Fail-open: without it every read goes to chain.
+const cache = storeFromEnv();
 
 // Same attributes -> same SVG; keyed by attribute hash so a change regenerates.
 const svgCache = new Map<string, string>();
@@ -118,7 +122,7 @@ async function loadEdition(req: Request, res: Response): Promise<{ a: PassAttrib
   }
   let holder: Address;
   try {
-    holder = await resolveEditionHolder(chain, tokenId);
+    holder = await readThrough(cache, `owner:${chain}:${tokenId}`, BADGE_TTL_SECONDS, () => resolveEditionHolder(chain, tokenId));
   } catch (e) {
     if (e instanceof NoSuchBadgeError) res.status(404).json({ error: e.message });
     else if (e instanceof EditionNotConfiguredError) res.status(503).json({ error: e.message });
@@ -134,7 +138,7 @@ async function loadEdition(req: Request, res: Response): Promise<{ a: PassAttrib
 
 async function attributesFor(chain: ChainKey, holder: Address, res: Response): Promise<PassAttributes | null> {
   try {
-    return await getPassAttributes(chain, holder);
+    return await readThrough(cache, `attrs:${chain}:${holder.toLowerCase()}`, BADGE_TTL_SECONDS, () => getPassAttributes(chain, holder));
   } catch (e) {
     if (e instanceof NoPassError) res.status(404).json({ error: e.message });
     else if (e instanceof ChainNotConfiguredError) res.status(503).json({ error: e.message });
@@ -151,6 +155,7 @@ export const dojoPassRouter = Router();
 dojoPassRouter.get('/health', (_req, res) => {
   res.json({
     status: 'ok',
+    cache: cache.status(),
     chains: Object.fromEntries(CHAIN_KEYS.map((k) => [k, { registry: CHAINS[k].dojoPass ?? null, honor: CHAINS[k].honor?.address ?? null }])),
   });
 });
