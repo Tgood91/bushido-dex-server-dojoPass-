@@ -59,14 +59,18 @@ All artwork is owner-supplied and served by this service (`/api/dojo-pass/art/<i
 | Dojo Pass registry (live, not owned by this repo) | Base | `0x6B6A971a0aaab34E70659E0723AD0dCe129f7D9c` |
 | Dojo Pass registry (live, not owned by this repo) | Monad | `0x2647faf3aaA708D0B9a110744790E1f637FCca53` |
 | `DojoCheckIn` | Base, Monad, Base Sepolia, Monad testnet | `0x7779992357b061BD1C94C0e34206c2dEAD0b0C5e` |
-| `DojoPassDNAEdition` (soulbound badge) | Base Sepolia | `0xa7605791758eF1D664D5c3a8639df41152069E79` |
+| `DojoPassDNAEdition` (soulbound badge) | Base Sepolia | `0x7779994AA97462663e0784532Dbd57e1dab7D993` |
+| `DojoPassDNAEdition` (soulbound badge) | Monad testnet | `0x777999FE9F61aD87dd5fd5708BdeDE0B8Dce0619` |
 | `TestDojoPass` (testnet registry stand-in) | Base Sepolia | `0x3fb4a166f765c9dA4EfbeCFF7163b3286abFA3Ea` |
+| `TestDojoPass` (testnet registry stand-in) | Monad testnet | `0x7F15F8e1c02a42c94cF8D88b043F7DA150CaFc3a` |
 
 - **`DojoCheckIn`**: `checkIn(virtue)` once per wallet per UTC day; `recordOf(wallet)` gives streak, longest, total and
   today. No owner, fees or funds. Deployed with CREATE2 to the same `0x777999…` address everywhere; see
   [contracts/CHECKIN.md](contracts/CHECKIN.md).
 - **`DojoPassDNAEdition`**: one badge per holder, minted and revoked only by the owner (`syncMint` / `syncRevoke`)
-  against the live registry. Mainnet deploy is prepared, not run; see [contracts/MAINNET.md](contracts/MAINNET.md).
+  against the live registry. Deployed in one CREATE2 transaction to a mined `0x777999…` address: the constructor sets
+  the owner, both URIs and the backfill, so the paying account never controls it. Mainnet (Base
+  `0x777999De…C80d`, Monad `0x777999De…29ba`) is prepared, not run; see [contracts/MAINNET.md](contracts/MAINNET.md).
 
 ## The hub
 
