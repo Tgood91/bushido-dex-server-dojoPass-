@@ -8,14 +8,34 @@
     "initCode": "deployments/DojoCheckIn.initcode.hex",
     "note": "Same deployer, salt and init code give this address on every chain. The deployer has identical code on Base, Base Sepolia, Monad and Monad testnet (checked 2026-11-29). Recompiling with any change, even a comment, changes the init code and the address: always deploy from DojoCheckIn.initcode.hex."
   },
-  "compiler": { "solc": "0.8.24", "optimizer": true, "runs": 200, "evmVersion": "cancun", "tool": "forge (foundry.toml)" },
+  "compiler": {
+    "solc": "0.8.24",
+    "optimizer": true,
+    "runs": 200,
+    "evmVersion": "cancun",
+    "tool": "forge (foundry.toml)"
+  },
   "deployments": {
     "base-sepolia": {
       "chainId": 84532,
       "deployTx": "0x1b966f43d9db4318f702c8dccc951bd57520b82184d34d9e820ba08e37f1623b",
       "firstCheckInTx": "0x2fb80d18635498d31036df28eb5bc840f1e9cb6eae504f56206a1bfab4f47ff6",
       "runtimeMatchesBuild": "exact, including metadata"
+    },
+    "monad-testnet": {
+      "chainId": 10143,
+      "deployTx": "0x86d4514bcd942eeedadbd81414b38385314bf5602472b3038c52a7c99f04a8db",
+      "runtimeMatchesBuild": "exact, including metadata"
+    },
+    "base": {
+      "chainId": 8453,
+      "deployTx": "0xb17bea8f19e7cf143d74ba1b350cea7f55678004c908e255fb3633ebfdbba7f0",
+      "runtimeMatchesBuild": "exact, including metadata"
+    },
+    "monad": {
+      "chainId": 143,
+      "deployTx": "0xe1756a943438b31cc0aac80f86fac47654e32d8bd4556b6d2012605b45578c4d",
+      "runtimeMatchesBuild": "exact, including metadata"
     }
-  },
-  "notDeployed": ["base (8453)", "monad (143)", "monad-testnet (10143)"]
+  }
 }

@@ -9,8 +9,12 @@ The address is the same on every chain because it comes from the standard CREATE
 
 | Chain | Status |
 |---|---|
-| Base Sepolia (84532) | Deployed and tested (see `deployments/dojo-checkin.json`) |
-| Base (8453), Monad (143), Monad testnet (10143) | Not deployed |
+| Base (8453) | Deployed, runtime matches the build exactly |
+| Monad (143) | Deployed, runtime matches the build exactly |
+| Base Sepolia (84532) | Deployed and tested (first check-in recorded) |
+| Monad testnet (10143) | Deployed, runtime matches the build exactly |
+
+Deploy transactions are in `deployments/dojo-checkin.json`.
 
 ## Deploy on another chain (same address)
 
