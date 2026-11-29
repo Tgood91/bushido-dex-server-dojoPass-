@@ -27,7 +27,9 @@
       ],
       "deployTx": "0x76238e96f980b6772201bf9a43f6db7f46b2372c8f3fb602e1626c57fa6dae2c",
       "gasUsed": 2737456,
-      "sourcify": "exact_match"
+      "sourcify": "exact_match",
+      "messageTx": "0x602d4e66d230a7de53d8efbbfac54b6ec7e23315d58f3da79553419f8b2f0fbc",
+      "messageNote": "Deploy tag 'Welcome Bushido GANG, TGFL' (UTF-8), sent retroactively 2026-11-29"
     },
     "monad": {
       "chainId": 143,
@@ -44,7 +46,9 @@
       ],
       "deployTx": "0xa1ef5a4a9c00bffa1aeb799a07db015c47e8a2406971a447e0daa08cf3f2489d",
       "gasUsed": 3998291,
-      "sourcify": "exact_match"
+      "sourcify": "exact_match",
+      "messageTx": "0x95ba216c282ebbfbb2a01b3cd2af0a6a28e100335f7b5500c6ce2ff674bbff8c",
+      "messageNote": "Deploy tag 'Welcome Bushido GANG, TGFL' (UTF-8), sent retroactively 2026-11-29"
     },
     "base-sepolia": {
       "chainId": 84532,

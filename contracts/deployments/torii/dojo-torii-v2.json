@@ -1,0 +1,36 @@
+{
+  "name": "DOJO TORII v2 (self-serve sale)",
+  "contract": "src/torii/DojoToriiV2.sol:DojoToriiV2",
+  "owner": "0xBA397fAae1D5Fe10C0356f2e585bef34577ab111",
+  "address": "0x777999d95b23b66d2f0fD5ffd0cA6c9e2aA312Fe",
+  "accountImplementation": "0x21E2A7de16d9aE81364E0FF56f2c767c636afd59",
+  "create2": {
+    "deployer": "0x4e59b44847b379578588920ca78fbf26c0b4956c",
+    "salt": "0x022dec356e265b587c54e8f2064a70ee4a0638485b2d3ad1a0d1fe38a0e41bb6",
+    "initCodeHash": "0x457a3a84d9041a90991b18ba7a2eeb2383cd3eb32b18e23f67210d6b8bebf364",
+    "initCode": "deployments/torii/DojoToriiV2.initcode.hex",
+    "note": "Prefix 0x777999 (6 chars, mined in seconds) by the owner's choice over 0x777999777. Same init code and address on every supported chain."
+  },
+  "prices": { "base": "0.0005 ETH", "base-sepolia": "0.0005 ETH", "monad": "10 MON", "monad-testnet": "10 MON" },
+  "royalty": "5% to the owner (ERC-2981), max 10%",
+  "message": { "utf8": "Welcome Bushido GANG, TGFL", "hex": "0x57656c636f6d65204275736869646f2047414e472c205447464c", "how": "separate 0-value transaction from the deployer to itself, right after the deploy" },
+  "compiler": { "solc": "0.8.24", "optimizer": true, "runs": 200, "evmVersion": "cancun" },
+  "tests": "forge test: 71/71 at 7,777 fuzz and invariant runs",
+  "chains": {
+    "base-sepolia": {
+      "chainId": 84532,
+      "deployTx": "0x9269ba92c39f63e3e214f0f1cc67785f72eb0dbd180f91bf767a7024e4cc9011",
+      "gas": 4163435,
+      "messageTx": "0xb261c22837ffcf9d3e02fb9df7f8cb6e4b5a79cd035f22b3dc7c09a0a1b03e08",
+      "verified": { "sourcify": "exact_match", "basescan": true }
+    },
+    "monad-testnet": {
+      "chainId": 10143,
+      "deployTx": "0xf32dbd841cdab35e117ea2f72ecf35b96a0659d6599c0b313a904ab4f3914983",
+      "gas": 5431823,
+      "messageTx": "0x65e3874b30f42f564a2aa08303f936b03555f7a021879637628a374fe2a11595",
+      "verified": { "sourcify": "exact_match", "monadscan": true }
+    }
+  },
+  "mainnet": "not deployed; on the owner's explicit go"
+}
