@@ -15,7 +15,7 @@ interface VmD {
 /// are too: DojoToriiAccount at salt 0, DojoTorii at the mined 0x777999777… salt.
 ///
 /// Env: OWNER, SALT (bytes32), EXPECT (the mined Torii address).
-/// Testnets now; mainnet only on the owner's explicit go.
+/// Mainnet only on the owner's explicit go (given 2026-11-29 for Base and Monad).
 contract DeployDojoTorii {
     VmD internal constant vm = VmD(address(uint160(uint256(keccak256("hevm cheat code")))));
     address internal constant CREATE2_DEPLOYER = 0x4e59b44847b379578588920cA78FbF26c0B4956C;
@@ -29,7 +29,10 @@ contract DeployDojoTorii {
         address owner_ = vm.envAddress("OWNER");
         bytes32 salt = vm.envBytes32("SALT");
         address expect = vm.envAddress("EXPECT");
-        require(block.chainid == 84532 || block.chainid == 10143, "testnets only (Base Sepolia, Monad testnet)");
+        require(
+            block.chainid == 8453 || block.chainid == 143 || block.chainid == 84532 || block.chainid == 10143,
+            "Base, Monad or their testnets only"
+        );
         require(CREATE2_DEPLOYER.code.length > 0 && REG6551.code.length > 0, "CREATE2 deployer and ERC-6551 registry required");
 
         bytes memory accInit = type(DojoToriiAccount).creationCode;

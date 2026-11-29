@@ -16,25 +16,71 @@
     "accountInitCodeHash": "0x8184d7affd7fbf6874876172c17a7d906b5ef7ba0fcb30a2b11f01588c14f58e",
     "note": "Same init code on every supported chain (config comes from chain id), so the same addresses everywhere. Any code change needs a new 0x777999777 salt (about 30-60 min to mine on 4 cores)."
   },
-  "compiler": { "solc": "0.8.24", "optimizer": true, "runs": 200, "evmVersion": "cancun", "tool": "forge (foundry.toml)" },
+  "compiler": {
+    "solc": "0.8.24",
+    "optimizer": true,
+    "runs": 200,
+    "evmVersion": "cancun",
+    "tool": "forge (foundry.toml)"
+  },
   "tests": "forge test: 58/58 at 7,777 fuzz and invariant runs",
   "chains": {
+    "base": {
+      "chainId": 8453,
+      "accountDeployTx": "0xff1ccd623331191f0dd797149c1f15491dcc07525378fb0488bc771c00b78083",
+      "toriiDeployTx": "0xd1986ad002e0ff53c0736a3aa6cb532ab0fb637b011066e35df26f8a80e73e25",
+      "gas": {
+        "account": 777426,
+        "torii": 3505385
+      },
+      "registry": "0x6B6A971a0aaab34E70659E0723AD0dCe129f7D9c",
+      "verified": {
+        "sourcify": "exact_match",
+        "basescan": true
+      }
+    },
+    "monad": {
+      "chainId": 143,
+      "accountDeployTx": "0xe2cb1e8a82313541c5ee5c7dd246812e65fcd2014eb75687610054cd6f55b9b9",
+      "toriiDeployTx": "0x7d91bb689bdd32946b4b83f3690cc906b8b36dcb6daff16b95bca7a5ec48d6cd",
+      "gas": {
+        "account": 1028979,
+        "torii": 4590328
+      },
+      "registry": "0x2647faf3aaA708D0B9a110744790E1f637FCca53",
+      "verified": {
+        "sourcify": "exact_match",
+        "monadscan": true
+      }
+    },
     "base-sepolia": {
       "chainId": 84532,
       "accountDeployTx": "0x0ea9cd82a0e1d6624407fcf13528cb721eec65982832c0298963c00c5c65948b",
       "toriiDeployTx": "0x28ec096a345331d9e1366dd18de1f000c7cea91151b2956162102a23c484d8ff",
-      "gas": { "account": 777426, "torii": 3527762 },
+      "gas": {
+        "account": 777426,
+        "torii": 3527762
+      },
       "registry": "0x3fb4a166f765c9dA4EfbeCFF7163b3286abFA3Ea",
-      "verified": { "sourcify": "exact_match", "basescan": true }
+      "verified": {
+        "sourcify": "exact_match",
+        "basescan": true
+      }
     },
     "monad-testnet": {
       "chainId": 10143,
       "accountDeployTx": "0x541ec5ade93de0c9fffe24b8c1ce3cf38b39a8df3b1869d2100589aa78379ee6",
       "toriiDeployTx": "0xfa595b9bf4f5965d81cf68c3e4fbd98a4d84a68a866ccb4cf82887bac19bb05e",
-      "gas": { "account": 1028979, "torii": 4613226 },
+      "gas": {
+        "account": 1028979,
+        "torii": 4613226
+      },
       "registry": "0x7F15F8e1c02a42c94cF8D88b043F7DA150CaFc3a",
-      "verified": { "sourcify": "exact_match", "monadscan": true }
+      "verified": {
+        "sourcify": "exact_match",
+        "monadscan": true
+      }
     }
   },
-  "mainnet": "not deployed; same salt gives the same address on Base and Monad, on the owner's explicit go"
+  "mainnet": "deployed 2026-11-29 on Base and Monad on the owner's explicit go; claims closed, supply 0"
 }
