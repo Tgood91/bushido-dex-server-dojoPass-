@@ -104,3 +104,15 @@ test('torii routes: metadata, image, contract.json, traits.json, photo; 404 unmi
     server.close();
   }
 });
+
+test('torii addresses: V2 on Base and the testnets, v1 on Monad until V2 is there; env override; sale price in contract.json', async () => {
+  const { toriiAddressFor, TORII_V1_ADDRESS, TORII_V2_ADDRESS, buildToriiContractMetadata } = await import('../src/torii.js');
+  assert.equal(toriiAddressFor('base', {}), TORII_V2_ADDRESS);
+  assert.equal(toriiAddressFor('base-sepolia', {}), TORII_V2_ADDRESS);
+  assert.equal(toriiAddressFor('monad-testnet', {}), TORII_V2_ADDRESS);
+  assert.equal(toriiAddressFor('monad', {}), TORII_V1_ADDRESS);
+  assert.equal(toriiAddressFor('monad', { TORII_ADDRESS_MONAD: TORII_V2_ADDRESS.toLowerCase() }), TORII_V2_ADDRESS);
+  assert.equal(toriiAddressFor('monad', { TORII_ADDRESS_MONAD: 'nope' }), TORII_V1_ADDRESS);
+  assert.match(buildToriiContractMetadata('base', 'https://x.test').description, /0\.0005 ETH/);
+  assert.doesNotMatch(buildToriiContractMetadata('monad', 'https://x.test').description, /mint an open plot/);
+});
