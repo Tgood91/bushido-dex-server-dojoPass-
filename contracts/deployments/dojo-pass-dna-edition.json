@@ -1,42 +1,92 @@
 {
   "contract": "src/dna/DojoPassDNAEdition.sol:DojoPassDNAEdition",
+  "version": "v3: batch sync, sync status, refreshAll, ERC-5192, Ownable2Step, native-coin wrap/unwrap",
   "owner": "0xBA397fAae1D5Fe10C0356f2e585bef34577ab111",
   "create2": {
     "deployer": "0x4e59b44847b379578588920ca78fbf26c0b4956c",
     "prefix": "0x777999",
-    "note": "Each chain has its own init code (registry, URIs and backfill list are constructor arguments), so its own salt and address. Recompiling with any change, or a different holder list, changes the init code: mine the salt again. Always deploy from the .initcode.hex in deployments/edition/."
+    "note": "Each chain has its own init code (registry, URIs and backfill list are constructor arguments), so its own salt and address. Any change to the code or the holder list changes the init code: mine the salt again."
   },
-  "compiler": { "solc": "0.8.24", "optimizer": true, "runs": 200, "evmVersion": "cancun", "tool": "forge (foundry.toml)" },
+  "compiler": {
+    "solc": "0.8.24",
+    "optimizer": true,
+    "runs": 200,
+    "evmVersion": "cancun",
+    "tool": "forge (foundry.toml)"
+  },
   "chains": {
-    "base-sepolia": {
-      "chainId": 84532, "address": "0x7779994AA97462663e0784532Dbd57e1dab7D993",
-      "salt": "0xcce5cba0af93db100ffcc4b4a380156bb262fccc949b3ea24ada0f381fe0b8f6",
-      "initCodeHash": "0x642884600c7872de774277ef103cb33571dad8f6127b532a453ec7dd94c7c7d6",
-      "registry": "0x3fb4a166f765c9dA4EfbeCFF7163b3286abFA3Ea", "holders": 1,
-      "deployTx": "0xcdee181545faf8aea71be25d7c866e937f65b9c01c841a64d07d0ca869e3eca7", "gasUsed": 1991425,
-      "runtimeMatchesBuild": "code match (metadata hash differs)"
-    },
-    "monad-testnet": {
-      "chainId": 10143, "address": "0x777999FE9F61aD87dd5fd5708BdeDE0B8Dce0619",
-      "salt": "0xa04c1a3a3f3f0243164dc0523d1de4c886553bb1ed2ab267b1f98cefa81179ea",
-      "initCodeHash": "0x9dcee8250ea5fad8ddb2c1a6954960a4604085b5fdf6af8b3707e7714bf1f716",
-      "registry": "0x7F15F8e1c02a42c94cF8D88b043F7DA150CaFc3a", "holders": 1,
-      "deployTx": "0xff87f75e69328528e7ed654de49f47b1fa54649d1a611de35461bf6a58942626", "gasUsed": 2636388,
-      "runtimeMatchesBuild": "code match (metadata hash differs)"
-    },
     "base": {
-      "chainId": 8453, "address": "0x777999De81cF9BBa9b0472650BAf58c1d548C80d",
-      "salt": "0xe66b38c138409e22d58d2f0681ab5dd40c904bca1c07990024c94bfdf3b28c07",
-      "initCodeHash": "0x92acbed38fbe522b3b04b5aa1ff4db00a386e5cb80c2767beeac41f91d1256e8",
-      "registry": "0x6B6A971a0aaab34E70659E0723AD0dCe129f7D9c", "holders": 1,
-      "status": "prepared, not deployed"
+      "chainId": 8453,
+      "address": "0x77799944F8D08880B962FEdC5EDDbFC46906A165",
+      "salt": "0x8366591117bff4921ab6ecff0734d6af7e245ec98f5034dc74fa4d335dcf0395",
+      "initCodeHash": "0xe8a24ac7a868abaeecc165f432f4b6dec09d50c2ba9fbb010e01f67c8ab0aa3f",
+      "initCode": "deployments/edition/base.initcode.hex",
+      "registry": "0x6B6A971a0aaab34E70659E0723AD0dCe129f7D9c",
+      "holders": [
+        "0xBA397fAae1D5Fe10C0356f2e585bef34577ab111"
+      ],
+      "deployTx": "0x76238e96f980b6772201bf9a43f6db7f46b2372c8f3fb602e1626c57fa6dae2c",
+      "gasUsed": 2737456,
+      "sourcify": "exact_match"
     },
     "monad": {
-      "chainId": 143, "address": "0x777999DeBafC941af3842760F94b5EB6172829ba",
-      "salt": "0xaa413bb42bd4243f42cef3ef275d39764886c9649b14bd4f414b4a723ea04d2c",
-      "initCodeHash": "0xf735c3e537edc43e1ec773b7600245f7931cf6ada4698d38dd5c0c11cd42c793",
-      "registry": "0x2647faf3aaA708D0B9a110744790E1f637FCca53", "holders": 4,
-      "status": "prepared, not deployed"
+      "chainId": 143,
+      "address": "0x77799996E81B5a5230AEe58C0659520fe9f03bA2",
+      "salt": "0x4b104f5ae83dcd6ca9f250d2c8a73785cb2e48fc4f876ea85ff78b4fc1cf21c6",
+      "initCodeHash": "0xc7abbb62f3bf52b3728d2fe24d1394c6a912098ef1afc43adc83299452ae2461",
+      "initCode": "deployments/edition/monad.initcode.hex",
+      "registry": "0x2647faf3aaA708D0B9a110744790E1f637FCca53",
+      "holders": [
+        "0xBA397fAae1D5Fe10C0356f2e585bef34577ab111",
+        "0x00EA354571962aFdd7e82aF6aC07797206838BEf",
+        "0x4DC07B1c2167CC1aAAa75424b3229Bc55C6186f8",
+        "0xd0013E8944008cDA7Ca8e81b3ACc0f9438871745"
+      ],
+      "deployTx": "0xa1ef5a4a9c00bffa1aeb799a07db015c47e8a2406971a447e0daa08cf3f2489d",
+      "gasUsed": 3998291,
+      "sourcify": "exact_match"
+    },
+    "base-sepolia": {
+      "chainId": 84532,
+      "address": "0x77799940b587d661093fe52B9c67BdbA714fA718",
+      "salt": "0x5f0012701849c122df82683bd62dc425d8a2822cde4f50fe8bbd20b1595e80b3",
+      "initCodeHash": "0xd258471a3bdaf0b5894def76d448bf083a169e21a77ca250479974f295c98e23",
+      "initCode": "deployments/edition/base-sepolia.initcode.hex",
+      "registry": "0x3fb4a166f765c9dA4EfbeCFF7163b3286abFA3Ea",
+      "holders": [
+        "0xBA397fAae1D5Fe10C0356f2e585bef34577ab111"
+      ],
+      "deployTx": "0x6591a9df1aa7c833faab9e9547fe518f2a3cf31466c3b2ad32a81228513e8df6",
+      "gasUsed": 2737640,
+      "sourcify": "exact_match"
+    },
+    "monad-testnet": {
+      "chainId": 10143,
+      "address": "0x777999530c82825cE9292B01EA0cb5e1DC2515dC",
+      "salt": "0xe93f50929873df0617a395e9cc29134a5bce3be74e1049dfcdf7cfd8ddeab93d",
+      "initCodeHash": "0x244800cc7ce24ada993e9743717320e96a20a80843197f90c1ad80f5e6d3365c",
+      "initCode": "deployments/edition/monad-testnet.initcode.hex",
+      "registry": "0x7F15F8e1c02a42c94cF8D88b043F7DA150CaFc3a",
+      "holders": [
+        "0xBA397fAae1D5Fe10C0356f2e585bef34577ab111"
+      ],
+      "deployTx": "0x0f713bf120426404887e80d0ab7d847866f3192127afd4ef6a056bd1bf9b81f4",
+      "gasUsed": 3611584,
+      "sourcify": "exact_match"
+    }
+  },
+  "superseded": {
+    "note": "Earlier testnet editions, on-chain but no longer used by the trait service.",
+    "addresses": {
+      "base-sepolia": [
+        "0xa7605791758eF1D664D5c3a8639df41152069E79",
+        "0xb2454D92535D8B0e8414671250d1e10Ccd05cF08",
+        "0x7779994AA97462663e0784532Dbd57e1dab7D993"
+      ],
+      "monad-testnet": [
+        "0x1Ba1059268007652529505EE8D832fB9dd59ce0a",
+        "0x777999FE9F61aD87dd5fd5708BdeDE0B8Dce0619"
+      ]
     }
   }
 }

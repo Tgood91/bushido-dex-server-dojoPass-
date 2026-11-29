@@ -1,82 +1,60 @@
-# Dojo Pass DNA edition: mainnet package
+# Dojo Pass DNA edition: mainnet
 
-Prepared, not run. Mainnet deploys only on the owner's explicit go. Do Base first, prove it, then Monad.
-
-The edition deploys in **one transaction** through the CREATE2 deterministic deployer
-(`0x4e59b44847b379578588920ca78fbf26c0b4956c`) to a mined `0x777999…` address. The constructor sets the owner
-(`0xBA39…b111`), both URIs and the backfill of current holders, and the edition starts unpaused. The account that
-pays for the deploy never owns or controls the edition, so any funded account can send it.
+**Deployed 2026-11-29** on Base and Monad, owner `0xBA397fAae1D5Fe10C0356f2e585bef34577ab111`, source verified on
+Sourcify (exact match, metadata included). Full record: [deployments/dojo-pass-dna-edition.json](deployments/dojo-pass-dna-edition.json).
 
 | | Base | Monad |
 |---|---|---|
 | Chain ID | 8453 | 143 |
-| Live registry (`DOJO_PASS`) | `0x6B6A971a0aaab34E70659E0723AD0dCe129f7D9c` | `0x2647faf3aaA708D0B9a110744790E1f637FCca53` |
-| Edition address | `0x777999De81cF9BBa9b0472650BAf58c1d548C80d` | `0x777999DeBafC941af3842760F94b5EB6172829ba` |
-| Salt | `0xe66b38c1…b28c07` | `0xaa413bb4…a04d2c` |
-| Holders backfilled (2026-11-29) | 1 | 4 |
-| Init code | `deployments/edition/base.initcode.hex` | `deployments/edition/monad.initcode.hex` |
+| Edition | `0x77799944F8D08880B962FEdC5EDDbFC46906A165` | `0x77799996E81B5a5230AEe58C0659520fe9f03bA2` |
+| Registry | `0x6B6A971a0aaab34E70659E0723AD0dCe129f7D9c` | `0x2647faf3aaA708D0B9a110744790E1f637FCca53` |
+| Deploy tx | `0x76238e96…6dae2c` | `0xa1ef5a4a…f2489d` |
+| Gas | 2,737,456 | 3,998,291 (Monad bills the limit) |
+| Badges at deploy | 1 | 4 |
 
-Full salts, init code hashes and the testnet runs are in [deployments/dojo-pass-dna-edition.json](deployments/dojo-pass-dna-edition.json).
+Testnets (same code): Base Sepolia `0x77799940b587d661093fe52B9c67BdbA714fA718`, Monad testnet
+`0x777999530c82825cE9292B01EA0cb5e1DC2515dC`.
 
-## Rehearsal (done)
+## How it deploys
 
-Same script, same constructor, mined `0x777999…` addresses, owner `0xBA39…b111`:
+One transaction through the CREATE2 deterministic deployer (`0x4e59b44847b379578588920ca78fbf26c0b4956c`) to a mined
+`0x777999…` address. The constructor sets the owner, both URIs and the backfill of current holders, and the edition
+starts unpaused. The account that pays never owns or controls it. Each chain has its own init code, so its own salt
+and address. `script/DeployDojoPassDNAEdition.s.sol` refuses a wrong registry, a salt that does not give `EXPECT`, or
+an address that already has code, then reads back owner, registry, supply and paused state.
 
-| Testnet | Edition | Deploy tx | Gas |
-|---|---|---|---|
-| Base Sepolia | `0x7779994AA97462663e0784532Dbd57e1dab7D993` | `0xcdee1815…3eca7` | 1,991,425 |
-| Monad testnet | `0x777999FE9F61aD87dd5fd5708BdeDE0B8Dce0619` | `0xff87f75e…42626` | 2,636,388 (Monad bills the limit) |
+## Functions
 
-Both read back owner, supply, `tokenURI(1)` and `contractURI`, and the badge renders on the trait service.
-The previous flow (deploy, then setBaseURI, setContractURI, unpause, syncMint, transferOwnership) took six
-transactions and about 2.6M gas on Base.
+| Group | Functions | Who |
+|---|---|---|
+| Sync | `syncMint`, `syncRevoke`, `syncMintBatch`, `syncRevokeBatch` (skip holders already in sync) | owner, not while paused |
+| Status | `syncStatus(holder)` (0 in sync, 1 needs mint, 2 needs revoke), `syncStatusBatch` | anyone (view) |
+| Metadata | `setBaseURI`, `setContractURI`, `refreshMetadata(id)`, `refreshAll()` (ERC-4906) | owner |
+| Soulbound | `locked(id)` is always true (ERC-5192); every transfer and approval reverts | anyone (view) |
+| Ownership | `transferOwnership` then `acceptOwnership` by the new owner (two-step) | owner, then new owner |
+| Wrap | `wrap()` (or a plain transfer), `unwrap(amount, to)`, `unwrapAll()`, `wrappedOf`, `totalWrapped` | anyone |
+| Pause | `pause`, `unpause`: stops syncing and new wraps, never unwraps | owner |
 
-## 0. Before you start
+Wrapped coin (ETH on Base, MON on Monad) is held 1:1 and only its depositor can take it out; the owner has no access.
+It is not an ERC-20 (`balanceOf` is the badge count), so wallets do not list wrapped balances. **This part holds user
+funds and has had no external audit.** It is covered by fuzz tests and invariants (below) and a live round trip on
+Base Sepolia (wrap `0xaae4649a…`, unwrapAll `0x05503afe…`).
 
-1. Re-check the holders, because they can change. Read `PassPurchased` / `PassGranted` / `PassRevoked` logs on the
-   registry since the block in `backfill/holders.json`, or run `ETHERSCAN_API_KEY=... node backfill/scan.mjs base`.
-   **If the holder list changed, the init code changes: rebuild it and mine a new salt** (below).
-2. `cd contracts && forge test --fuzz-runs 777`: all suites must pass.
-3. Dry-run (no `--broadcast`); the script refuses a wrong registry, a salt that does not give `EXPECT`, or an
-   address that already has code:
+## Tests
 
-```bash
-cd contracts
-CHAIN_KEY=base DOJO_PASS=0x6B6A971a0aaab34E70659E0723AD0dCe129f7D9c \
-OWNER=0xBA397fAae1D5Fe10C0356f2e585bef34577ab111 HOLDERS=0xBA397fAae1D5Fe10C0356f2e585bef34577ab111 \
-SALT=0xe66b38c138409e22d58d2f0681ab5dd40c904bca1c07990024c94bfdf3b28c07 \
-EXPECT=0x777999De81cF9BBa9b0472650BAf58c1d548C80d \
-  forge script script/DeployDojoPassDNAEdition.s.sol --rpc-url https://mainnet.base.org
-```
+`cd contracts && forge test` runs 38 tests at 777 runs each (`foundry.toml` sets fuzz and invariant runs to 777,
+invariant depth 64): constructor backfill and CREATE2 ownership, batch sync, sync status, every transfer path, every
+owner-only function, ID reuse, two-step ownership, ERC-5192, wrap / unwrap edge cases and re-entrancy. Two invariant
+suites (about 50k random calls each, 0 reverts) check that coin held equals `totalWrapped` and the sum of balances,
+and that `totalSupply` equals the badges held, with unique IDs.
 
-For Monad: `CHAIN_KEY=monad`, the Monad registry, the four holders comma-separated in `backfill/holders.json` order,
-and the Monad salt and address from the table.
+## Ongoing sync
 
-## 1. Deploy
+New passes and revocations need an owner-run sync from `0xBA39…b111`. Read `syncStatusBatch` over the candidate
+holders, then send one `syncMintBatch` and/or `syncRevokeBatch`. The agent job `dna.sync.prepare` can build the
+unsigned transactions. A background syncer with its own key is out of scope.
 
-Add `--broadcast` and a signer (`--ledger` or `--account <keystore>`). The script checks owner, registry, supply and
-unpaused state after the deploy.
-
-## 2. Verify the source
-
-```bash
-node .claude/skills/solidity-verify/scripts/onchain.mjs base 0x777999De81cF9BBa9b0472650BAf58c1d548C80d src/dna/DojoPassDNAEdition.sol:DojoPassDNAEdition
-```
-
-The constructor arguments for explorer verification are everything in the `.initcode.hex` after the creation code.
-
-## 3. Point the server at it
-
-On Render `dojo-pass-traits`, set `DNA_EDITION_BASE` (and `DNA_EDITION_MONAD`). Then check `/health` and
-`/api/dojo-pass/base/edition/1`.
-
-## 4. Check
-
-- `owner()` is `0xBA39…b111`; `totalSupply()` equals the holder count; `badgeOf(holder)` is non-zero for each.
-- `tokenURI(1)` resolves to JSON named "Dojo Pass DNA #1", and its image renders.
-- `contractURI()` resolves to the collection JSON (no royalty fields: badges are soulbound).
-
-## Re-mining a salt
+## Redeploying (new chain or new code)
 
 ```bash
 cd contracts
@@ -87,16 +65,8 @@ ARGS=$(cast abi-encode 'c(address,address,string,string,address[])' <registry> <
 printf '%s' "$BC${ARGS#0x}" > deployments/edition/<chain>.initcode.hex
 cast create2 --starts-with 777999 --deployer 0x4e59b44847b379578588920cA78FbF26c0B4956C \
   --init-code-hash $(cast keccak $(cat deployments/edition/<chain>.initcode.hex))
+CHAIN_KEY=<chain> DOJO_PASS=<registry> OWNER=<owner> HOLDERS=<a,b,c> SALT=<salt> EXPECT=<address> \
+  forge script script/DeployDojoPassDNAEdition.s.sol --rpc-url <rpc>            # dry run; add --broadcast to send
+forge verify-contract <address> src/dna/DojoPassDNAEdition.sol:DojoPassDNAEdition --chain <id> \
+  --verifier sourcify --constructor-args 0x<everything after BC in the .initcode.hex>
 ```
-
-## Gas notes
-
-- `nextTokenId` and `totalSupply` share one storage slot; mints and burns announce through the standard ERC-721
-  `Transfer` event only. `syncMint` median went from 127.5k to 104.0k gas, `syncRevoke` from 45.0k to 31.9k.
-- Optimizer runs stay at 200 (shared with DojoCheckIn's pinned build). Runs = 1 would save about 52k gas on the
-  deploy and cost about 850 gas per mint; not worth a second compiler profile.
-
-## Ongoing sync
-
-New passes and revocations need an owner-run `syncMint` or `syncRevoke` from `0xBA39…b111`. The agent job
-`dna.sync.prepare` can build the unsigned transactions. A background syncer with its own key is out of scope.
