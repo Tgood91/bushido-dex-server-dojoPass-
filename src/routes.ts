@@ -7,6 +7,16 @@ import { buildContractMetadata, buildMetadata } from './metadata.js';
 import { renderPassSvg } from './render.js';
 import { ARTWORKS } from './art.js';
 import { BADGE_TTL_SECONDS, readThrough, storeFromEnv } from './cache.js';
+import {
+  NoSuchToriiError, TORII_ARTWORKS, buildToriiContractMetadata, buildToriiMetadata, buildToriiTraitMetadata, getToriiState,
+  renderToriiSvg, rpcToriiReader, toriiIdFromParam, type ToriiReader, type ToriiState,
+} from './torii.js';
+
+/** Torii chain reads; tests swap in a stub. */
+let toriiReader: ToriiReader = rpcToriiReader;
+export function setToriiReader(r: ToriiReader): void {
+  toriiReader = r;
+}
 
 // Badge-read cache (Render Key Value via REDIS_URL). Fail-open: without it every read goes to chain.
 const cache = storeFromEnv();
@@ -153,6 +163,16 @@ async function attributesFor(chain: ChainKey, holder: Address, res: Response): P
 
 export const dojoPassRouter = Router();
 
+// Full-size Torii artwork (owner photograph).
+dojoPassRouter.get('/api/dojo-pass/art/torii-:art.jpg', (req, res) => {
+  const art = TORII_ARTWORKS[String(req.params.art) as keyof typeof TORII_ARTWORKS];
+  if (!art?.jpegBase64) {
+    res.status(404).json({ error: 'no such artwork' });
+    return;
+  }
+  res.set('Cache-Control', 'public, max-age=86400, immutable').type('image/jpeg').send(Buffer.from(art.jpegBase64, 'base64'));
+});
+
 // Full-size artwork, served from here (registered before the :chain routes).
 dojoPassRouter.get('/api/dojo-pass/art/:file', (req, res) => {
   const m = /^([a-z]+)\.jpg$/.exec(String(req.params.file));
@@ -170,6 +190,51 @@ dojoPassRouter.get('/health', (_req, res) => {
     cache: cache.status(),
     chains: Object.fromEntries(CHAIN_KEYS.map((k) => [k, { registry: CHAINS[k].dojoPass ?? null, honor: CHAINS[k].honor?.address ?? null }])),
   });
+});
+
+// DOJO TORII: baseURI = https://<host>/api/dojo-pass/<chain>/torii/ (set by the contract from the chain id).
+// contract.json and traits.json are registered before :tokenId so they are never read as IDs.
+dojoPassRouter.get('/api/dojo-pass/:chain/torii/contract.json', (req, res) => {
+  const chain = chainParam(req, res);
+  if (!chain) return;
+  res.set('Cache-Control', 'public, max-age=3600').json(buildToriiContractMetadata(chain, baseUrl(req)));
+});
+
+dojoPassRouter.get('/api/dojo-pass/:chain/torii/traits.json', (req, res) => {
+  if (!chainParam(req, res)) return;
+  res.set('Cache-Control', 'public, max-age=3600').json(buildToriiTraitMetadata());
+});
+
+async function loadTorii(req: Request, res: Response): Promise<ToriiState | null> {
+  const chain = chainParam(req, res);
+  if (!chain) return null;
+  const id = toriiIdFromParam(String(req.params.tokenId));
+  if (id === null) {
+    res.status(400).json({ error: 'Torii tokenId must be 1..5929' });
+    return null;
+  }
+  try {
+    return await readThrough(cache, `torii:${chain}:${id}`, BADGE_TTL_SECONDS, () => getToriiState(chain, id, toriiReader));
+  } catch (e) {
+    if (e instanceof NoSuchToriiError) res.status(404).json({ error: e.message });
+    else {
+      console.error('torii error:', e);
+      res.status(502).json({ error: 'Failed to read Torii state from chain' });
+    }
+    return null;
+  }
+}
+
+dojoPassRouter.get(['/api/dojo-pass/:chain/torii/:tokenId/metadata', '/api/dojo-pass/:chain/torii/:tokenId'], async (req, res) => {
+  const t = await loadTorii(req, res);
+  if (!t) return;
+  res.set('Cache-Control', 'public, max-age=300').json(buildToriiMetadata(t, baseUrl(req)));
+});
+
+dojoPassRouter.get('/api/dojo-pass/:chain/torii/:tokenId/image.svg', async (req, res) => {
+  const t = await loadTorii(req, res);
+  if (!t) return;
+  res.set('Cache-Control', 'public, max-age=300').type('image/svg+xml').send(renderToriiSvg(t));
 });
 
 // `/:chain/:id` is exactly what DojoPassDNA.tokenURI produces (baseURI + decimal tokenId).
