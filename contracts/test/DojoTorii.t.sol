@@ -33,7 +33,7 @@ abstract contract ToriiSetup {
     }
 }
 
-/// @notice Fuzz tests for DOJO TORII and its ERC-6551 wallet. Run: forge test (777 runs).
+/// @notice Fuzz tests for DOJO TORII and its ERC-6551 wallet. Run: forge test (7,777 runs, set in foundry.toml).
 contract DojoToriiTest is ToriiSetup {
     function setUp() public {
         _setUpChain(address(this));
