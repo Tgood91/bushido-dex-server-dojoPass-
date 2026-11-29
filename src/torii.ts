@@ -7,8 +7,8 @@ export const TORII_V1_ADDRESS: Address = '0x777999777965F6cF2Eb89E616Fc698383A63
 /** DOJO TORII v2 (adds the self-serve sale): same address wherever it is deployed. */
 export const TORII_V2_ADDRESS: Address = '0x777999d95b23b66d2f0fD5ffd0cA6c9e2aA312Fe';
 
-/** V2 is live on these chains; the rest still read v1 (nothing minted there). */
-const TORII_V2_CHAINS: readonly ChainKey[] = ['base', 'base-sepolia', 'monad-testnet'];
+/** V2 is live on every supported chain (Base, Monad and both testnets). v1 stays deployed but unused. */
+const TORII_V2_CHAINS: readonly ChainKey[] = ['base', 'monad', 'base-sepolia', 'monad-testnet'];
 
 /** Sale price shown in collection metadata (matches the contract's starting price). */
 const TORII_PRICE: Record<ChainKey, string> = { base: '0.0005 ETH', 'base-sepolia': '0.0005 ETH', monad: '10 MON', 'monad-testnet': '10 MON' };

@@ -42,6 +42,18 @@
         "basescan": true
       }
     },
+    "monad": {
+      "chainId": 143,
+      "deployTx": "0xf5dca196aab3119678bd57febaa0b1ea94c38b604a0e557259bd1c14a7638f54",
+      "gas": 5408925,
+      "messageTx": "0xc7af63bda4a2c6afd5373c0daab04421e306fa7fb1f409d94576b4682a83b459",
+      "price": "10 MON",
+      "verified": {
+        "sourcify": "exact_match",
+        "monadvision": "exact_match",
+        "monadscan": true
+      }
+    },
     "base-sepolia": {
       "chainId": 84532,
       "deployTx": "0x9269ba92c39f63e3e214f0f1cc67785f72eb0dbd180f91bf767a7024e4cc9011",
@@ -63,5 +75,5 @@
       }
     }
   },
-  "mainnet": "Base deployed 2026-11-29 on the owner's go (sales and claims closed). Monad pending: the deployer needs about 1.16 MON and holds 1.03."
+  "mainnet": "Base and Monad deployed 2026-11-29 on the owner's go (sales and claims closed)."
 }
