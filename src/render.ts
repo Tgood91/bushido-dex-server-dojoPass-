@@ -1,6 +1,6 @@
 import { NOT_RECORDED, VIRTUES, type PassAttributes, type Rank, type Virtue } from './aggregator.js';
 import { CHAINS } from './chains.js';
-import { HERO_JPEG_BASE64 } from './hero.js';
+import { artFor } from './art.js';
 
 /**
  * Deterministic layered SVG for a living Dojo Pass. Same attributes give a
@@ -115,6 +115,8 @@ export function renderPassSvg(a: PassAttributes): string {
   const frame = FRAME[a.rank];
   const fw = frame.width;
   const toad = toadStage(a.recordedTrades);
+  const art = artFor(a.holder);
+  const tinted = art.evolves && toad.tint;
   const tintId = `dojo-toad-${toad.index}`;
   const RING_R = 84;
   const ringLen = 2 * Math.PI * RING_R;
@@ -131,7 +133,7 @@ export function renderPassSvg(a: PassAttributes): string {
 
   return [
     `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${W} ${H}" width="${W}" height="${H}" font-family="Helvetica, Arial, sans-serif">`,
-    `<defs><linearGradient id="dojo-bg-${a.homeChain}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${theme.top}"/><stop offset="1" stop-color="${theme.bottom}"/></linearGradient>${toad.tint ? tintFilter(tintId, toad.tint) : ''}</defs>`,
+    `<defs><linearGradient id="dojo-bg-${a.homeChain}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${theme.top}"/><stop offset="1" stop-color="${theme.bottom}"/></linearGradient>${tinted ? tintFilter(tintId, toad.tint!) : ''}</defs>`,
     // 1. Background: Home Chain colour scheme
     `<rect data-layer="background" data-chain="${a.homeChain}" width="${W}" height="${H}" fill="url(#dojo-bg-${a.homeChain})"/>`,
     // 2. Frame: rank tier
@@ -144,9 +146,9 @@ export function renderPassSvg(a: PassAttributes): string {
     `<text x="${W / 2}" y="126" text-anchor="middle" font-size="40" font-weight="700" fill="#fff">${esc(a.rank)}</text>`,
     `<text x="${W / 2}" y="146" text-anchor="middle" font-size="13" fill="${theme.accent}">${esc(shortAddr(a.holder))} · Home: ${esc(home.name)}${a.practitioner ? ' · Practitioner' : ''}</text>`,
     // Practitioner: the Dojo Pass hero in a white medallion (the image's white background fills it)
-    `<g data-layer="figure"><clipPath id="dojo-hero-clip"><circle cx="${W / 2}" cy="238" r="74"/></clipPath>`,
+    `<g data-layer="figure" data-art="${art.id}"><clipPath id="dojo-hero-clip"><circle cx="${W / 2}" cy="238" r="74"/></clipPath>`,
     `<circle cx="${W / 2}" cy="238" r="78" fill="#fff" stroke="${theme.accent}" stroke-width="4"/>`,
-    `<image href="data:image/jpeg;base64,${HERO_JPEG_BASE64}" x="${W / 2 - 74}" y="164" width="148" height="148" clip-path="url(#dojo-hero-clip)" preserveAspectRatio="xMidYMid slice"${toad.tint ? ` filter="url(#${tintId})"` : ''}/></g>`,
+    `<image href="data:image/jpeg;base64,${art.medallionBase64}" x="${W / 2 - 74}" y="164" width="148" height="148" clip-path="url(#dojo-hero-clip)" preserveAspectRatio="xMidYMid slice"${tinted ? ` filter="url(#${tintId})"` : ''}/></g>`,
     // Evolution: ring fills one step per on-chain interaction toward the next stage (outside the toad)
     `<g data-layer="evolution" data-stage="${toad.name}" data-interactions="${toad.interactions}">`,
     `<circle cx="${W / 2}" cy="238" r="${RING_R}" fill="none" stroke="rgba(255,255,255,0.16)" stroke-width="4"/>`,

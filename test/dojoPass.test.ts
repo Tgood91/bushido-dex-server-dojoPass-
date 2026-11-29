@@ -208,17 +208,18 @@ test('toad evolves with on-chain interactions: stage thresholds 0/1/10/50/200', 
 });
 
 test('renderer: toad is recoloured by stage, never overlaid; ring shows progress', () => {
-  const svg0 = renderPassSvg(sample({ recordedTrades: 0 }));
+  const TOAD = '0x1111111111111111111111111111111111111111' as const; // any holder without owner art
+  const svg0 = renderPassSvg(sample({ recordedTrades: 0, holder: TOAD }));
   assert.match(svg0, /data-stage="Hatchling"/);
   assert.doesNotMatch(svg0, /filter="url\(#dojo-toad-/); // grey toad, no tint
-  const svg = renderPassSvg(sample({ recordedTrades: 23 }));
+  const svg = renderPassSvg(sample({ recordedTrades: 23, holder: TOAD }));
   assert.match(svg, /data-stage="Adept" data-interactions="23"/);
   assert.match(svg, /<image [^>]*filter="url\(#dojo-toad-2\)"/);
   assert.match(svg, /23\/50 to next stage/);
   // Nothing inside the toad's medallion group but the clip, disc and image
   const figure = svg.slice(svg.indexOf('data-layer="figure"'), svg.indexOf('data-layer="evolution"'));
   assert.doesNotMatch(figure, /data-layer="flame"|<path/);
-  assert.equal(renderPassSvg(sample({ recordedTrades: 23 })), svg); // deterministic
+  assert.equal(renderPassSvg(sample({ recordedTrades: 23, holder: TOAD })), svg); // deterministic
 });
 
 test('weight: epochs are whole weeks, weight steps 7 kg per epoch', async () => {
@@ -382,4 +383,49 @@ test('check-in config: Base for mainnet badges, Base Sepolia for testnet badges,
   assert.deepEqual(chains.monad.checkIn, { chain: 'base', address: CHECKIN_ADDRESS });
   assert.deepEqual(chains['base-sepolia'].checkIn, { chain: 'base-sepolia', address: CHECKIN_ADDRESS });
   assert.deepEqual(chains['monad-testnet'].checkIn, { chain: 'base-sepolia', address: CHECKIN_ADDRESS });
+});
+
+test('owner art: 0xBA39…b111 gets the Jade-Eyed Samurai, never recoloured; others keep the toad', async () => {
+  const { artFor } = await import('../src/art.js');
+  assert.equal(artFor(HOLDER).id, 'samurai');
+  assert.equal(artFor(HOLDER.toLowerCase()).id, 'samurai');
+  assert.equal(artFor('0x1111111111111111111111111111111111111111').id, 'toad');
+  const svg = renderPassSvg(sample({ recordedTrades: 23 })); // HOLDER, Adept stage
+  assert.match(svg, /data-art="samurai"/);
+  assert.doesNotMatch(svg, /filter="url\(#dojo-toad-/); // owner art is not tinted
+  assert.match(svg, /data-stage="Adept"/); // evolution ring still tracks interactions
+});
+
+test('artwork metadata: extensive traits and an artwork block, full art served from this service', async () => {
+  const NOW = 1_800_000_000;
+  const a = await getPassAttributes('base', HOLDER, stubReader({ honor: 40, trades: 12 }), NOW);
+  const meta: any = buildMetadata(a, 'https://x.test', { tokenId: 1n });
+  const t = Object.fromEntries(meta.attributes.map((x: any) => [x.trait_type, x.value]));
+  assert.equal(t['Artwork'], 'Jade-Eyed Samurai');
+  assert.equal(t['Artwork Edition'], 'Owner 1 of 1');
+  assert.equal(t['Evolution Stage'], 'Adept');
+  assert.equal(t['Art — Eyes'], 'Glowing jade');
+  assert.equal(t['Art — Weapon'], 'Sheathed katana');
+  assert.equal(meta.artwork.full, 'https://x.test/api/dojo-pass/art/samurai.jpg');
+  assert.equal(meta.artwork.source, 'Owner-supplied artwork');
+  assert.doesNotMatch(JSON.stringify(meta), /raw\.githubusercontent|githack/);
+  const other = await getPassAttributes('base', '0x1111111111111111111111111111111111111111', stubReader({ honor: 40 }), NOW);
+  const m2: any = buildMetadata(other, 'https://x.test');
+  assert.equal(m2.artwork.name, 'Dojo Toad');
+  assert.equal(m2.artwork.full, null);
+
+  const { app } = await import('../src/app.js');
+  const server = app.listen(0);
+  try {
+    const port = (server.address() as { port: number }).port;
+    const r = await fetch(`http://127.0.0.1:${port}/api/dojo-pass/art/samurai.jpg`);
+    assert.equal(r.status, 200);
+    assert.equal(r.headers.get('content-type'), 'image/jpeg');
+    const bytes = Buffer.from(await r.arrayBuffer());
+    assert.equal(bytes[0], 0xff); assert.equal(bytes[1], 0xd8); // JPEG magic
+    assert.equal((await fetch(`http://127.0.0.1:${port}/api/dojo-pass/art/toad.jpg`)).status, 404);
+    assert.equal((await fetch(`http://127.0.0.1:${port}/api/dojo-pass/art/../x`)).status, 404);
+  } finally {
+    server.close();
+  }
 });

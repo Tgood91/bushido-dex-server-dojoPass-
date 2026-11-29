@@ -5,6 +5,7 @@ import { ChainNotConfiguredError, NoPassError, getPassAttributes, type PassAttri
 import { CHAINS, CHAIN_KEYS, clientFor, editionAbi, type ChainConfig, type ChainKey } from './chains.js';
 import { buildContractMetadata, buildMetadata } from './metadata.js';
 import { renderPassSvg } from './render.js';
+import { ARTWORKS } from './art.js';
 import { BADGE_TTL_SECONDS, readThrough, storeFromEnv } from './cache.js';
 
 // Badge-read cache (Render Key Value via REDIS_URL). Fail-open: without it every read goes to chain.
@@ -151,6 +152,17 @@ async function attributesFor(chain: ChainKey, holder: Address, res: Response): P
 }
 
 export const dojoPassRouter = Router();
+
+// Full-size artwork, served from here (registered before the :chain routes).
+dojoPassRouter.get('/api/dojo-pass/art/:file', (req, res) => {
+  const m = /^([a-z]+)\.jpg$/.exec(String(req.params.file));
+  const art = m ? ARTWORKS[m[1] as keyof typeof ARTWORKS] : undefined;
+  if (!art || !art.fullBase64) {
+    res.status(404).json({ error: 'no such artwork' });
+    return;
+  }
+  res.set('Cache-Control', 'public, max-age=86400, immutable').type('image/jpeg').send(Buffer.from(art.fullBase64, 'base64'));
+});
 
 dojoPassRouter.get('/health', (_req, res) => {
   res.json({

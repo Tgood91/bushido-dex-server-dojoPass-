@@ -1,5 +1,7 @@
 import { NOT_RECORDED, VIRTUES, type PassAttributes } from './aggregator.js';
 import { CHAINS } from './chains.js';
+import { artFor } from './art.js';
+import { toadStage } from './render.js';
 
 type Attr =
   | { trait_type: string; value: string }
@@ -21,6 +23,8 @@ export function buildMetadata(a: PassAttributes, baseUrl: string, edition?: { to
   const unrecordedVirtues = VIRTUES.filter((v) => !a.virtues[v].recorded);
   if (unrecordedVirtues.length) pending.push(`virtues ${unrecordedVirtues.join(', ')}`);
 
+  const art = artFor(a.holder);
+  const stage = toadStage(a.recordedTrades);
   const attributes: Attr[] = [
     { trait_type: 'Rank', value: a.rank },
     num('Standing', a.standing, 100),
@@ -35,6 +39,10 @@ export function buildMetadata(a: PassAttributes, baseUrl: string, edition?: { to
     maybeNum('Total Check-ins', a.totalCheckIns),
     { trait_type: 'Home Chain', value: CHAINS[a.homeChain].name },
     { trait_type: 'Practitioner', value: a.practitioner ? 'Yes' : 'No' },
+    { trait_type: 'Artwork', value: art.name },
+    { trait_type: 'Artwork Edition', value: art.edition },
+    { trait_type: 'Evolution Stage', value: stage.name },
+    ...Object.entries(art.details).map(([k, v]): Attr => ({ trait_type: `Art — ${k}`, value: v })),
     ...VIRTUES.map((v): Attr =>
       a.virtues[v].recorded ? num(`Virtue — ${v}`, a.virtues[v].level, 4) : { trait_type: `Virtue — ${v}`, value: NOT_RECORDED },
     ),
@@ -51,6 +59,17 @@ export function buildMetadata(a: PassAttributes, baseUrl: string, edition?: { to
     image: `${path}/image.svg`,
     external_url: `${path}/metadata`,
     attributes,
+    artwork: {
+      name: art.name,
+      edition: art.edition,
+      source: art.source,
+      evolves: art.evolves,
+      evolutionStage: stage.name,
+      onChainInteractions: stage.interactions,
+      nextStageAt: stage.next,
+      medallion: `${path}/image.svg`,
+      full: art.fullBase64 ? `${root}/api/dojo-pass/art/${art.id}.jpg` : null,
+    },
   };
 }
 
