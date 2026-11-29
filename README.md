@@ -90,6 +90,9 @@ go through public RPCs, never the wallet. The on-chain check-in is simulated bef
 | `GET /api/dojo-pass/<chain>/edition/contract.json` | Collection metadata (`contractURI`) |
 | `GET /api/dojo-pass/<chain>/<address or uint160 id>[/metadata, /image.svg]` | Same, by holder |
 | `GET /api/dojo-pass/art/<id>.jpg` | Full-size artwork |
+| `GET /api/dojo-pass/<chain>/torii/<tokenId>[/image.svg]` | DOJO TORII metadata and image (tokenId 1..5929) |
+| `GET /api/dojo-pass/<chain>/torii/contract.json`, `/traits.json` | Torii collection metadata and ERC-7496 trait metadata |
+| `GET /api/dojo-pass/art/torii-skyline.jpg` | The owner's Torii photograph |
 | `GET /health` | Status, registries and cache (`redis`, `error` or `off`) |
 
 Chains: `base`, `monad`, `base-sepolia`, `monad-testnet`.
