@@ -42,10 +42,10 @@ Base Sepolia (wrap `0xaae4649a…`, unwrapAll `0x05503afe…`).
 
 ## Tests
 
-`cd contracts && forge test` runs 38 tests at 777 runs each (`foundry.toml` sets fuzz and invariant runs to 777,
+`cd contracts && forge test` runs every suite at 7,777 runs each (`foundry.toml` sets fuzz and invariant runs to 7,777,
 invariant depth 64): constructor backfill and CREATE2 ownership, batch sync, sync status, every transfer path, every
 owner-only function, ID reuse, two-step ownership, ERC-5192, wrap / unwrap edge cases and re-entrancy. Two invariant
-suites (about 50k random calls each, 0 reverts) check that coin held equals `totalWrapped` and the sum of balances,
+suites (497,728 random calls each at 7,777 runs, 0 reverts) check that coin held equals `totalWrapped` and the sum of balances,
 and that `totalSupply` equals the badges held, with unique IDs.
 
 ## Ongoing sync
