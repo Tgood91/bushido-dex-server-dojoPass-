@@ -17,3 +17,8 @@ runs = 7777
 runs = 7777
 depth = 64
 fail_on_revert = true
+
+# New contracts: FOUNDRY_PROFILE=optimized forge build / test / script.
+# The default profile stays at 200 so every deployed contract (badge, check-in, Torii) keeps rebuilding to its on-chain bytecode.
+[profile.optimized]
+optimizer_runs = 7777
