@@ -37,3 +37,5 @@ The service is a read-only metadata and SVG server for Dojo Pass holders. It doe
 - Don't change the registry contracts' pricing, minting or Practitioner logic. They live in `bushido-future` `roadmap/contracts`, and this repo doesn't own them.
 - Don't add a background syncer with its own key. Syncing is owner-run only.
 - Mainnet deploys need explicit approval. Use Base Sepolia for testing.
+- **Deploy tag (owner's standing rule).** Right after every contract deploy, on every chain, testnets included, send one 0-value transaction from the deployer to itself carrying "Welcome Bushido GANG, TGFL" as UTF-8 input data (`0x57656c636f6d65204275736869646f2047414e472c205447464c`). Use `RPC=<rpc> contracts/script/tag.sh <signer flags>`, check that it reads back, and record the hash as `messageTx` in the deployment JSON. Never put the tag inside the deploy transaction: that changes the init code and the mined address.
+- Monad mainnet verification: also verify on MonadVision with `forge verify-contract --rpc-url https://rpc.monad.xyz --verifier sourcify --verifier-url 'https://sourcify-api-monad.blockvision.org/' --chain-id 143 <address> <file>:<contract>`.
