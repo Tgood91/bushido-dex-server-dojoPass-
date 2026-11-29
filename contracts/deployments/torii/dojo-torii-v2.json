@@ -11,26 +11,69 @@
     "initCode": "deployments/torii/DojoToriiV2.initcode.hex",
     "note": "Prefix 0x777999 (6 chars, mined in seconds) by the owner's choice over 0x777999777. Same init code and address on every supported chain."
   },
-  "prices": { "base": "0.0005 ETH", "base-sepolia": "0.0005 ETH", "monad": "10 MON", "monad-testnet": "10 MON" },
+  "prices": {
+    "base": "0.0005 ETH",
+    "base-sepolia": "0.0005 ETH",
+    "monad": "10 MON",
+    "monad-testnet": "10 MON"
+  },
   "royalty": "5% to the owner (ERC-2981), max 10%",
-  "message": { "utf8": "Welcome Bushido GANG, TGFL", "hex": "0x57656c636f6d65204275736869646f2047414e472c205447464c", "how": "separate 0-value transaction from the deployer to itself, right after the deploy" },
-  "compiler": { "solc": "0.8.24", "optimizer": true, "runs": 200, "evmVersion": "cancun" },
+  "message": {
+    "utf8": "Welcome Bushido GANG, TGFL",
+    "hex": "0x57656c636f6d65204275736869646f2047414e472c205447464c",
+    "how": "separate 0-value transaction from the deployer to itself, right after the deploy"
+  },
+  "compiler": {
+    "solc": "0.8.24",
+    "optimizer": true,
+    "runs": 200,
+    "evmVersion": "cancun"
+  },
   "tests": "forge test: 71/71 at 7,777 fuzz and invariant runs",
   "chains": {
+    "base": {
+      "chainId": 8453,
+      "deployTx": "0xd89aa48b6962eff4baac727342c85b7f8e16268a13e2948d647f089ee1afc1e5",
+      "gas": 4141058,
+      "messageTx": "0xd1c7818ae6f3d6cd941ae6358508195d78cfea627faa990b8ae6875672eb7b69",
+      "price": "0.0005 ETH",
+      "verified": {
+        "sourcify": "exact_match",
+        "basescan": true
+      }
+    },
+    "monad": {
+      "chainId": 143,
+      "deployTx": "0xf5dca196aab3119678bd57febaa0b1ea94c38b604a0e557259bd1c14a7638f54",
+      "gas": 5408925,
+      "messageTx": "0xc7af63bda4a2c6afd5373c0daab04421e306fa7fb1f409d94576b4682a83b459",
+      "price": "10 MON",
+      "verified": {
+        "sourcify": "exact_match",
+        "monadvision": "exact_match",
+        "monadscan": true
+      }
+    },
     "base-sepolia": {
       "chainId": 84532,
       "deployTx": "0x9269ba92c39f63e3e214f0f1cc67785f72eb0dbd180f91bf767a7024e4cc9011",
       "gas": 4163435,
       "messageTx": "0xb261c22837ffcf9d3e02fb9df7f8cb6e4b5a79cd035f22b3dc7c09a0a1b03e08",
-      "verified": { "sourcify": "exact_match", "basescan": true }
+      "verified": {
+        "sourcify": "exact_match",
+        "basescan": true
+      }
     },
     "monad-testnet": {
       "chainId": 10143,
       "deployTx": "0xf32dbd841cdab35e117ea2f72ecf35b96a0659d6599c0b313a904ab4f3914983",
       "gas": 5431823,
       "messageTx": "0x65e3874b30f42f564a2aa08303f936b03555f7a021879637628a374fe2a11595",
-      "verified": { "sourcify": "exact_match", "monadscan": true }
+      "verified": {
+        "sourcify": "exact_match",
+        "monadscan": true
+      }
     }
   },
-  "mainnet": "not deployed; on the owner's explicit go"
+  "mainnet": "Base and Monad deployed 2026-11-29 on the owner's go (sales and claims closed)."
 }

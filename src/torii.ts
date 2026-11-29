@@ -2,8 +2,23 @@ import { getAddress, hexToString, isHex, stringToHex, type Address, type Hex } f
 import { CHAINS, clientFor, type ChainKey } from './chains.js';
 import { TORII_OWNER_JPEG_BASE64 } from './torii-art-data.js';
 
-/** DOJO TORII: same address on Base, Monad and both testnets (one CREATE2 salt). */
-export const TORII_ADDRESS: Address = '0x777999777965F6cF2Eb89E616Fc698383A63D660';
+/** DOJO TORII v1 (claims and grants only): same address on Base, Monad and both testnets. */
+export const TORII_V1_ADDRESS: Address = '0x777999777965F6cF2Eb89E616Fc698383A63D660';
+/** DOJO TORII v2 (adds the self-serve sale): same address wherever it is deployed. */
+export const TORII_V2_ADDRESS: Address = '0x777999d95b23b66d2f0fD5ffd0cA6c9e2aA312Fe';
+
+/** V2 is live on every supported chain (Base, Monad and both testnets). v1 stays deployed but unused. */
+const TORII_V2_CHAINS: readonly ChainKey[] = ['base', 'monad', 'base-sepolia', 'monad-testnet'];
+
+/** Sale price shown in collection metadata (matches the contract's starting price). */
+const TORII_PRICE: Record<ChainKey, string> = { base: '0.0005 ETH', 'base-sepolia': '0.0005 ETH', monad: '10 MON', 'monad-testnet': '10 MON' };
+
+/** Torii contract the server reads on a chain. TORII_ADDRESS_<CHAIN> (e.g. TORII_ADDRESS_MONAD) overrides. */
+export function toriiAddressFor(chain: ChainKey, env: NodeJS.ProcessEnv = process.env): Address {
+  const o = env[`TORII_ADDRESS_${chain.toUpperCase().replace('-', '_')}`]?.trim();
+  if (o && /^0x[0-9a-fA-F]{40}$/.test(o)) return getAddress(o);
+  return TORII_V2_CHAINS.includes(chain) ? TORII_V2_ADDRESS : TORII_V1_ADDRESS;
+}
 export const TORII_GRID = 77;
 export const TORII_MAX = TORII_GRID * TORII_GRID;
 
@@ -72,20 +87,21 @@ export interface ToriiReader {
 export const rpcToriiReader: ToriiReader = {
   async read(chain, tokenId) {
     const c = clientFor(chain);
+    const address = toriiAddressFor(chain);
     const id = BigInt(tokenId);
     let holder: Address;
     try {
-      holder = await c.readContract({ address: TORII_ADDRESS, abi: toriiAbi, functionName: 'ownerOf', args: [id] });
+      holder = await c.readContract({ address, abi: toriiAbi, functionName: 'ownerOf', args: [id] });
     } catch (e) {
       // ERC721 "invalid token ID" revert = not minted. Anything else is an RPC failure.
       if (/revert|invalid token/i.test(String((e as Error).message))) return null;
       throw e;
     }
     const [lore, canonical, wallet, values] = await Promise.all([
-      c.readContract({ address: TORII_ADDRESS, abi: toriiAbi, functionName: 'loreOf', args: [id] }),
-      c.readContract({ address: TORII_ADDRESS, abi: toriiAbi, functionName: 'isCanonical', args: [id] }),
-      c.readContract({ address: TORII_ADDRESS, abi: toriiAbi, functionName: 'accountOf', args: [id] }),
-      c.readContract({ address: TORII_ADDRESS, abi: toriiAbi, functionName: 'getTraitValues', args: [id, TORII_TRAIT_KEYS.map(traitKeyHex)] }),
+      c.readContract({ address, abi: toriiAbi, functionName: 'loreOf', args: [id] }),
+      c.readContract({ address, abi: toriiAbi, functionName: 'isCanonical', args: [id] }),
+      c.readContract({ address, abi: toriiAbi, functionName: 'accountOf', args: [id] }),
+      c.readContract({ address, abi: toriiAbi, functionName: 'getTraitValues', args: [id, TORII_TRAIT_KEYS.map(traitKeyHex)] }),
     ]);
     const traits: ToriiState['traits'] = {};
     TORII_TRAIT_KEYS.forEach((k, i) => {
@@ -214,7 +230,7 @@ export function buildToriiMetadata(t: ToriiState, baseUrl: string) {
     external_url: `${root}/metadata`,
     attributes,
     torii: {
-      contract: TORII_ADDRESS,
+      contract: toriiAddressFor(t.chain),
       chain: t.chain,
       x: t.x,
       y: t.y,
@@ -232,8 +248,9 @@ export function buildToriiContractMetadata(chain: ChainKey, baseUrl: string) {
   return {
     name: 'Dojo Torii',
     description:
-      `Land deeds of the Dojo on ${CHAINS[chain].name}: one Torii per plot on a 77 × 77 grid, free to claim for Dojo Pass ` +
-      'holders. Every Torii has its own wallet (ERC-6551) and on-chain lore (ERC-7496) that can be sealed as canonical.',
+      `Land deeds of the Dojo on ${CHAINS[chain].name}: one Torii per plot on a 77 × 77 grid. Dojo Pass holders claim one free` +
+      (toriiAddressFor(chain) === TORII_V2_ADDRESS ? `; anyone can mint an open plot for ${TORII_PRICE[chain]}.` : '.') +
+      ' Every Torii has its own wallet (ERC-6551) and on-chain lore (ERC-7496) that can be sealed as canonical.',
     image: `${baseUrl.replace(/\/$/, '')}/api/dojo-pass/art/torii-skyline.jpg`,
     external_link: 'https://bushido-dojo.onrender.com',
   };
