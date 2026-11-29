@@ -17,6 +17,10 @@ interface IDojoPassRegistry {
 /// badge. It is soulbound: the only movements are mint (syncMint) and burn (syncRevoke), both
 /// owner-run. Token IDs are sequential from 1. tokenURI = baseURI + tokenId, served by the
 /// dex-app metadata endpoint. No fees, no payments, no public mint.
+/// @dev Built for CREATE2 deployment (deterministic deployer 0x4e59…956c): the owner is a
+/// constructor argument, never msg.sender, and the deploy itself sets both URIs and backfills
+/// the current holders. So the account that pays for the deploy never controls the edition.
+/// Mints and burns are announced by the standard ERC-721 Transfer event (from / to zero).
 contract DojoPassDNAEdition is ERC721, Ownable, Pausable {
     /// @notice The registry this edition mirrors on this chain.
     IDojoPassRegistry public immutable registry;
@@ -25,18 +29,17 @@ contract DojoPassDNAEdition is ERC721, Ownable, Pausable {
     string public contractURI;
 
     /// @notice Next token ID to issue. Starts at 1, so 0 means "no badge".
-    uint256 public nextTokenId = 1;
+    /// @dev Packed with totalSupply in one slot: a mint or burn writes one slot, not two.
+    uint128 public nextTokenId;
 
     /// @notice Number of badges currently outstanding.
-    uint256 public totalSupply;
+    uint128 public totalSupply;
 
     string private _baseTokenURI;
 
     /// @notice Badge ID per holder, 0 if none.
     mapping(address => uint256) public badgeOf;
 
-    event BadgeSynced(address indexed holder, uint256 indexed tokenId);
-    event BadgeRevoked(address indexed holder, uint256 indexed tokenId);
     event MetadataUpdate(uint256 tokenId);
     event BatchMetadataUpdate(uint256 fromTokenId, uint256 toTokenId);
 
@@ -48,11 +51,35 @@ contract DojoPassDNAEdition is ERC721, Ownable, Pausable {
     error Soulbound();
 
     /// @param registry_ The chain's Dojo Pass registry (BaseDojoPass / Monad Dojo Pass).
-    /// @dev Starts paused. Owner unpauses after setBaseURI and the backfill.
-    constructor(address registry_) ERC721("Dojo Pass DNA", "DOJODNA") {
-        if (registry_ == address(0)) revert ZeroAddress();
+    /// @param owner_ The account that will run syncMint / syncRevoke (the owner's wallet).
+    /// @param baseURI_ Prefix of every tokenURI, ending in "/".
+    /// @param contractURI_ Collection metadata URL.
+    /// @param holders Current pass holders to backfill. Each must hold a pass in the registry now.
+    /// @dev Starts unpaused: by the end of the deploy the edition is fully configured.
+    constructor(
+        address registry_,
+        address owner_,
+        string memory baseURI_,
+        string memory contractURI_,
+        address[] memory holders
+    ) ERC721("Dojo Pass DNA", "DOJODNA") {
+        if (registry_ == address(0) || owner_ == address(0)) revert ZeroAddress();
         registry = IDojoPassRegistry(registry_);
-        _pause();
+        _transferOwnership(owner_);
+        _baseTokenURI = baseURI_;
+        contractURI = contractURI_;
+
+        uint128 id = 1;
+        uint256 n = holders.length;
+        for (uint256 i; i < n; ) {
+            _issue(IDojoPassRegistry(registry_), holders[i], id);
+            unchecked {
+                ++id;
+                ++i;
+            }
+        }
+        nextTokenId = id;
+        totalSupply = id - 1;
     }
 
     // ------------------------------------------------------------------ metadata
@@ -81,19 +108,13 @@ contract DojoPassDNAEdition is ERC721, Ownable, Pausable {
 
     /// @notice Mint the holder's badge if the registry shows a live pass and they have no badge yet.
     function syncMint(address holder) external onlyOwner whenNotPaused returns (uint256 tokenId) {
-        if (holder == address(0)) revert ZeroAddress();
-        if (badgeOf[holder] != 0) revert AlreadyHasBadge(holder);
-        if (!registry.hasDojoPass(holder)) revert NoRegistryPass(holder);
-
-        tokenId = nextTokenId++;
-        badgeOf[holder] = tokenId;
+        uint128 id = nextTokenId;
+        _issue(registry, holder, id);
         unchecked {
+            nextTokenId = id + 1;
             ++totalSupply;
         }
-        // Plain _mint: a badge that never moves needs no receiver callback, so delegated
-        // EOAs (EIP-7702) can always receive it.
-        _mint(holder, tokenId);
-        emit BadgeSynced(holder, tokenId);
+        return id;
     }
 
     /// @notice Burn the holder's badge once the registry no longer shows a pass.
@@ -107,7 +128,17 @@ contract DojoPassDNAEdition is ERC721, Ownable, Pausable {
             --totalSupply;
         }
         _burn(tokenId);
-        emit BadgeRevoked(holder, tokenId);
+    }
+
+    /// @dev Checks and mints one badge. Counters are updated by the caller.
+    function _issue(IDojoPassRegistry reg, address holder, uint256 id) private {
+        if (holder == address(0)) revert ZeroAddress();
+        if (badgeOf[holder] != 0) revert AlreadyHasBadge(holder);
+        if (!reg.hasDojoPass(holder)) revert NoRegistryPass(holder);
+        badgeOf[holder] = id;
+        // Plain _mint: a badge that never moves needs no receiver callback, so delegated
+        // EOAs (EIP-7702) can always receive it.
+        _mint(holder, id);
     }
 
     // ------------------------------------------------------------------ pause (owner)
