@@ -67,7 +67,7 @@ contract DeployDojoPassDNAEdition {
         vm.stopBroadcast();
         require(ok && predicted.code.length > 0, "CREATE2 deploy failed");
 
-        edition = DojoPassDNAEdition(predicted);
+        edition = DojoPassDNAEdition(payable(predicted));
         require(edition.owner() == owner_, "owner");
         require(address(edition.registry()) == registry, "registry mismatch");
         require(edition.totalSupply() == holders.length, "backfill");

@@ -146,7 +146,7 @@ contract DojoPassDNAEditionTest {
         address a = f.deploy(salt, init);
         address expect = address(uint160(uint256(keccak256(abi.encodePacked(bytes1(0xff), address(f), salt, keccak256(init))))));
         require(a == expect, "create2 address");
-        require(DojoPassDNAEdition(a).owner() == owner_ && owner_ != address(f), "owner is the argument");
+        require(DojoPassDNAEdition(payable(a)).owner() == owner_ && owner_ != address(f), "owner is the argument");
     }
 
     /// Zero registry or zero owner is refused.
