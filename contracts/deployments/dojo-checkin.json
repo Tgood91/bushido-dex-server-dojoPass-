@@ -30,12 +30,16 @@
     "base": {
       "chainId": 8453,
       "deployTx": "0xb17bea8f19e7cf143d74ba1b350cea7f55678004c908e255fb3633ebfdbba7f0",
-      "runtimeMatchesBuild": "exact, including metadata"
+      "runtimeMatchesBuild": "exact, including metadata",
+      "messageTx": "0x4e3598307b2cf7d74492d50a99d1c1e55f78a79375f162a1445aa458a91a898d",
+      "messageNote": "Deploy tag 'Welcome Bushido GANG, TGFL' (UTF-8), sent retroactively 2026-11-29"
     },
     "monad": {
       "chainId": 143,
       "deployTx": "0xe1756a943438b31cc0aac80f86fac47654e32d8bd4556b6d2012605b45578c4d",
-      "runtimeMatchesBuild": "exact, including metadata"
+      "runtimeMatchesBuild": "exact, including metadata",
+      "messageTx": "0x40ec94120ea0049ed3c117e82d1f75bbb146b76b4b6ac19667a3653ae1e4febc",
+      "messageNote": "Deploy tag 'Welcome Bushido GANG, TGFL' (UTF-8), sent retroactively 2026-11-29"
     }
   }
 }
