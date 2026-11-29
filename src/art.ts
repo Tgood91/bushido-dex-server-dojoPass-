@@ -8,6 +8,8 @@ export interface Artwork {
   name: string;
   edition: string;
   source: string;
+  /** Credited artist, when the owner has named one. */
+  artist?: string;
   evolves: boolean;
   medallionBase64: string;
   /** Full-size file served at /api/dojo-pass/art/<id>.jpg, if any. */
@@ -31,6 +33,7 @@ export const ARTWORKS: Record<Artwork['id'], Artwork> = {
     name: 'Jade-Eyed Samurai',
     edition: 'Owner 1 of 1',
     source: 'Owner-supplied artwork',
+    artist: 'Tanaz',
     evolves: false,
     medallionBase64: SAMURAI_MEDALLION_JPEG_BASE64,
     fullBase64: SAMURAI_FULL_JPEG_BASE64,
