@@ -41,14 +41,14 @@ min(10, floor(epochs / 5)) is added to standing, which is capped at 100.
 
 ### Artwork
 
-| Artwork | Edition | Who |
-|---|---|---|
-| Dojo Toad | Evolving, all holders | Everyone by default |
-| Jade-Eyed Samurai | Owner 1 of 1 | `0xBA39…b111` only |
+| Artwork | Artist | Edition | Who |
+|---|---|---|---|
+| Dojo Toad | | Evolving, all holders | Everyone by default |
+| Jade-Eyed Samurai | Tanaz | Owner 1 of 1 | `0xBA39…b111` only |
 
 <img src="docs/media/badge-owner-samurai.png" width="300" alt="The owner's badge with the Jade-Eyed Samurai">
 
-Metadata carries `Artwork`, `Artwork Edition`, `Evolution Stage` and `Art — <detail>` traits (scene, armour, eyes,
+Metadata carries `Artwork`, `Artist` (when credited), `Artwork Edition`, `Evolution Stage` and `Art — <detail>` traits (scene, armour, eyes,
 weapon, palette, style), plus an `artwork` block with the source, stage, interactions and the full-size image.
 All artwork is owner-supplied and served by this service (`/api/dojo-pass/art/<id>.jpg`), never from raw GitHub links.
 

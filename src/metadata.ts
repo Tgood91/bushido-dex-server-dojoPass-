@@ -41,6 +41,7 @@ export function buildMetadata(a: PassAttributes, baseUrl: string, edition?: { to
     { trait_type: 'Practitioner', value: a.practitioner ? 'Yes' : 'No' },
     { trait_type: 'Artwork', value: art.name },
     { trait_type: 'Artwork Edition', value: art.edition },
+    ...(art.artist ? [{ trait_type: 'Artist', value: art.artist } as Attr] : []),
     { trait_type: 'Evolution Stage', value: stage.name },
     ...Object.entries(art.details).map(([k, v]): Attr => ({ trait_type: `Art — ${k}`, value: v })),
     ...VIRTUES.map((v): Attr =>
@@ -63,6 +64,7 @@ export function buildMetadata(a: PassAttributes, baseUrl: string, edition?: { to
       name: art.name,
       edition: art.edition,
       source: art.source,
+      artist: art.artist ?? null,
       evolves: art.evolves,
       evolutionStage: stage.name,
       onChainInteractions: stage.interactions,

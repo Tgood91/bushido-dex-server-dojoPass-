@@ -408,11 +408,15 @@ test('artwork metadata: extensive traits and an artwork block, full art served f
   assert.equal(t['Art — Weapon'], 'Sheathed katana');
   assert.equal(meta.artwork.full, 'https://x.test/api/dojo-pass/art/samurai.jpg');
   assert.equal(meta.artwork.source, 'Owner-supplied artwork');
+  assert.equal(meta.artwork.artist, 'Tanaz');
+  assert.equal(t['Artist'], 'Tanaz');
   assert.doesNotMatch(JSON.stringify(meta), /raw\.githubusercontent|githack/);
   const other = await getPassAttributes('base', '0x1111111111111111111111111111111111111111', stubReader({ honor: 40 }), NOW);
   const m2: any = buildMetadata(other, 'https://x.test');
   assert.equal(m2.artwork.name, 'Dojo Toad');
   assert.equal(m2.artwork.full, null);
+  assert.equal(m2.artwork.artist, null);
+  assert.ok(!m2.attributes.some((x: { trait_type: string }) => x.trait_type === 'Artist'));
 
   const { app } = await import('../src/app.js');
   const server = app.listen(0);
