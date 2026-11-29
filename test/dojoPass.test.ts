@@ -345,3 +345,41 @@ test('health reports cache status (off without REDIS_URL)', async () => {
     server.close();
   }
 });
+
+test('check-ins: streak and total come from DojoCheckIn; a failed read falls back to Not yet recorded', async () => {
+  const NOW = 1_800_000_000;
+  const seen: string[] = [];
+  const withCheckIn = {
+    ...stubReader({ honor: 40 }),
+    async checkIn(cfg: any) {
+      seen.push(cfg.checkIn.chain);
+      return { streak: 12, longest: 30, total: 45, checkedInToday: true };
+    },
+  };
+  const a = await getPassAttributes('monad', HOLDER, withCheckIn, NOW);
+  assert.equal(a.checkInStreak, 12);
+  assert.equal(a.totalCheckIns, 45);
+  assert.deepEqual(seen, ['base']); // mainnet badges read check-ins on Base, whatever the badge chain
+  const meta = buildMetadata(a, 'https://x.test');
+  const t = Object.fromEntries(meta.attributes.map((x: any) => [x.trait_type, x]));
+  assert.equal(t['Check-in Streak (days)'].value, 12);
+  assert.equal(t['Check-in Streak (days)'].display_type, 'number');
+  assert.equal(t['Total Check-ins'].value, 45);
+  assert.doesNotMatch(meta.description.split("Not yet recorded on-chain:")[1] ?? "", /check-ins/); // no longer listed as missing
+
+  const failing = { ...stubReader({ honor: 40 }), async checkIn(): Promise<never> { throw new Error('rpc down'); } };
+  const b = await getPassAttributes('base', HOLDER, failing, NOW);
+  assert.equal(b.checkInStreak, NOT_RECORDED);
+  assert.equal(b.totalCheckIns, NOT_RECORDED);
+  assert.equal(b.rank, rankFromStanding(b.standing)); // badge still served
+});
+
+test('check-in config: Base for mainnet badges, Base Sepolia for testnet badges, one CREATE2 address', async () => {
+  const { CHECKIN_ADDRESS } = await import('../src/chains.js');
+  const chains = loadChains({});
+  assert.equal(CHECKIN_ADDRESS, '0x7779992357b061BD1C94C0e34206c2dEAD0b0C5e');
+  assert.deepEqual(chains.base.checkIn, { chain: 'base', address: CHECKIN_ADDRESS });
+  assert.deepEqual(chains.monad.checkIn, { chain: 'base', address: CHECKIN_ADDRESS });
+  assert.deepEqual(chains['base-sepolia'].checkIn, { chain: 'base-sepolia', address: CHECKIN_ADDRESS });
+  assert.deepEqual(chains['monad-testnet'].checkIn, { chain: 'base-sepolia', address: CHECKIN_ADDRESS });
+});

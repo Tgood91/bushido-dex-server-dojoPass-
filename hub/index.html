@@ -126,6 +126,11 @@
     .virtue[aria-checked="true"] .seal { border-color: var(--accent); color: var(--accent); }
     .actions { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 16px; }
 
+    .onchain { margin-top: 22px; padding-top: 18px; border-top: 1px solid var(--line); }
+    .onchain-row { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 12px; }
+    .onchain-row .field { width: auto; flex: 1 1 140px; }
+    .mono { font-family: var(--mono); }
+
     /* Faucets */
     .faucets { display: grid; gap: 12px; margin-top: 16px; }
     .faucet { display: flex; align-items: center; justify-content: space-between; gap: 14px; padding: 14px 16px; border-radius: 12px;
@@ -213,7 +218,7 @@
         <div class="watermark" aria-hidden="true">道</div>
         <span class="kick" id="todayLabel">Today</span>
         <h2>Daily check-in</h2>
-        <p class="sub">Affirm all eight virtues to seal today. Your streak is saved on this device only; it is not on-chain and does not change your Dojo Pass yet.</p>
+        <p class="sub">Affirm all eight virtues to seal today. This streak is saved on this device only. Record the day on-chain below: that is the streak your Dojo Pass badge counts.</p>
         <div class="pills">
           <span class="pill">Streak <strong id="streakVal">0</strong> days</span>
           <span class="pill">Sealed days <strong id="totalVal">0</strong></span>
@@ -228,6 +233,21 @@
           <button class="btn secondary" type="button" id="signBtn" title="Signs a plain message with your wallet. Off-chain: nothing is sent to any chain.">Sign oath (off-chain)</button>
         </div>
         <p class="note" id="signNote"></p>
+
+        <div class="onchain">
+          <span class="kick">On-chain check-in</span>
+          <p class="sub">Record today on the Dojo Check-In contract (<span class="mono">0x777999…0C5e</span>, same address on every chain). One per wallet per UTC day. This is what your Dojo Pass badge counts.</p>
+          <div class="onchain-row">
+            <select class="field" id="ciChain" aria-label="Check-in chain">
+              <option value="base">Base</option>
+              <option value="base-sepolia">Base Sepolia (testnet)</option>
+            </select>
+            <select class="field" id="ciVirtue" aria-label="Focus virtue"></select>
+            <button class="btn" type="button" id="ciBtn">Record on-chain</button>
+          </div>
+          <div class="pills" id="ciRecord" aria-live="polite"></div>
+          <p class="status" id="ciStatus" role="status"></p>
+        </div>
       </div>
     </section>
 
@@ -447,6 +467,106 @@
         });
       }).catch(function (err) { $("signNote").textContent = "Signature cancelled" + (err && err.message ? ": " + err.message : "."); });
     });
+
+    // ---- On-chain check-in (DojoCheckIn, CREATE2, same address on every chain) ----
+    var CHECKIN = "0x7779992357b061BD1C94C0e34206c2dEAD0b0C5e";
+    var CI_CHAINS = {
+      base: { id: "0x2105", name: "Base", rpc: "https://mainnet.base.org", explorer: "https://basescan.org" },
+      "base-sepolia": { id: "0x14a34", name: "Base Sepolia", rpc: "https://sepolia.base.org", explorer: "https://sepolia.basescan.org" }
+    };
+    var SEL_CHECKIN = "0x8a46ffab", SEL_RECORD = "0xc06ac6a3", ERR_ALREADY = "0x3bcf0658";
+    var word = function (hex) { return hex.replace(/^0x/, "").toLowerCase().padStart(64, "0"); };
+    function rpc(chainKey, method, params) {
+      return fetch(CI_CHAINS[chainKey].rpc, { method: "POST", headers: { "content-type": "application/json" },
+        body: JSON.stringify({ jsonrpc: "2.0", id: 1, method: method, params: params }) })
+        .then(function (r) { return r.json(); });
+    }
+    function ciStatus(msg, cls) { var s = $("ciStatus"); s.textContent = msg; s.className = "status" + (cls ? " " + cls : ""); }
+    var ciVirtue = $("ciVirtue");
+    VIRTUES.forEach(function (v, i) { var o = document.createElement("option"); o.value = String(i); o.textContent = v[0] + " " + v[1]; ciVirtue.appendChild(o); });
+    var dayIndex = Math.floor(Date.now() / 86400000);
+    ciVirtue.value = String(store.ciVirtue != null ? store.ciVirtue : dayIndex % 8);
+    if (store.ciChain && CI_CHAINS[store.ciChain]) $("ciChain").value = store.ciChain;
+    ciVirtue.addEventListener("change", function () { store.ciVirtue = Number(ciVirtue.value); save(); });
+    $("ciChain").addEventListener("change", function () { store.ciChain = $("ciChain").value; save(); if (store.wallet) showRecord(store.wallet); });
+
+    // Reads go through the public RPC, never the wallet (some wallet browsers refuse eth_call).
+    var days = function (n) { return n + (n === 1 ? " day" : " days"); };
+    function showRecord(addr) {
+      var chainKey = $("ciChain").value;
+      return rpc(chainKey, "eth_call", [{ to: CHECKIN, data: SEL_RECORD + word(addr) }, "latest"]).then(function (j) {
+        if (!j.result || j.result.length < 2 + 64 * 5) { $("ciRecord").innerHTML = ""; return null; }
+        var w = j.result.slice(2).match(/.{64}/g).map(function (x) { return parseInt(x, 16); });
+        var rec = { streak: w[1], longest: w[2], total: w[3], today: w[4] === 1 };
+        var box = $("ciRecord"); box.innerHTML = "";
+        [["On-chain streak", days(rec.streak)], ["Longest", days(rec.longest)], ["Total", String(rec.total)],
+         ["Today", rec.today ? "Checked in ✓" : "Not yet"]].forEach(function (p) {
+          var s = document.createElement("span"); s.className = "pill"; s.textContent = p[0] + " ";
+          var b = document.createElement("strong"); b.textContent = p[1]; s.appendChild(b); box.appendChild(s);
+        });
+        return rec;
+      }).catch(function () { ciStatus("Could not read the check-in contract right now.", "err"); return null; });
+    }
+
+    function ensureChain(chainKey) {
+      var want = CI_CHAINS[chainKey];
+      return window.ethereum.request({ method: "eth_chainId" }).then(function (cur) {
+        if (String(cur).toLowerCase() === want.id) return;
+        return window.ethereum.request({ method: "wallet_switchEthereumChain", params: [{ chainId: want.id }] }).catch(function (err) {
+          if (!err || err.code !== 4902) throw err;
+          return window.ethereum.request({ method: "wallet_addEthereumChain", params: [{ chainId: want.id, chainName: want.name,
+            nativeCurrency: { name: "Ether", symbol: "ETH", decimals: 18 }, rpcUrls: [want.rpc], blockExplorerUrls: [want.explorer] }] });
+        }).then(function () {
+          return window.ethereum.request({ method: "eth_chainId" }).then(function (now) {
+            if (String(now).toLowerCase() !== want.id) throw new Error("Wallet is not on " + want.name);
+          });
+        });
+      });
+    }
+
+    function waitReceipt(chainKey, hash, tries) {
+      return rpc(chainKey, "eth_getTransactionReceipt", [hash]).then(function (j) {
+        if (j.result) return j.result;
+        if (tries <= 0) throw new Error("No receipt yet");
+        return new Promise(function (r) { setTimeout(r, 2000); }).then(function () { return waitReceipt(chainKey, hash, tries - 1); });
+      });
+    }
+
+    $("ciBtn").addEventListener("click", function () {
+      if (!window.ethereum || !window.ethereum.request) { ciStatus("No browser wallet found. Open this page in your wallet's browser.", "err"); return; }
+      var chainKey = $("ciChain").value, data = SEL_CHECKIN + word(Number(ciVirtue.value).toString(16)), acct;
+      $("ciBtn").disabled = true;
+      window.ethereum.request({ method: "eth_requestAccounts" }).then(function (accs) {
+        acct = accs && accs[0]; if (!acct) throw new Error("No account");
+        store.wallet = acct; save();
+        ciStatus("Checking it would succeed…");
+        // Simulate first: a revert means no signature request.
+        return rpc(chainKey, "eth_call", [{ from: acct, to: CHECKIN, data: data }, "latest"]);
+      }).then(function (sim) {
+        if (sim.error) {
+          var d = (sim.error.data && (sim.error.data.data || sim.error.data)) || "";
+          if (String(d).indexOf(ERR_ALREADY) === 0) { ciStatus("Already checked in today on " + CI_CHAINS[chainKey].name + ". Come back tomorrow (UTC).", "ok"); showRecord(acct); return null; }
+          throw new Error(sim.error.message || "Simulation failed");
+        }
+        ciStatus("Switching your wallet to " + CI_CHAINS[chainKey].name + "…");
+        return ensureChain(chainKey).then(function () {
+          ciStatus("Confirm the check-in in your wallet…");
+          return window.ethereum.request({ method: "eth_sendTransaction", params: [{ from: acct, to: CHECKIN, data: data, value: "0x0" }] });
+        });
+      }).then(function (hash) {
+        if (!hash) return;
+        ciStatus("Sent. Waiting for confirmation…");
+        return waitReceipt(chainKey, hash, 45).then(function (rcpt) {
+          if (rcpt.status !== "0x1") throw new Error("Transaction reverted");
+          ciStatus("Checked in on " + CI_CHAINS[chainKey].name + ". Your badge picks it up within 5 minutes.", "ok");
+          toast("On-chain check-in recorded");
+          return showRecord(acct);
+        });
+      }).catch(function (err) {
+        ciStatus("Not recorded: " + (err && err.message ? err.message : "cancelled") + ".", "err");
+      }).then(function () { $("ciBtn").disabled = false; });
+    });
+    if (store.wallet && /^0x[0-9a-fA-F]{40}$/.test(store.wallet)) showRecord(store.wallet);
 
     // ---- Faucets -------------------------------------------------------------
     $("pausedBanner").classList.toggle("hidden", FAUCETS_LIVE);
