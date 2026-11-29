@@ -21,7 +21,8 @@ The service is a read-only metadata and SVG server for Dojo Pass holders. It doe
 - **Aggregator (`aggregator.ts`).** This is the core. `getPassAttributes` reads the Dojo Pass registry for the requested chain and its same-network peers (`hasDojoPass`, `passPurchasedAt`, `isPractitioner`), and reads HONOR on the chain that hosts it. The pass reader is injected as `PassReader`, so tests stub RPC without a network.
   - Pass age is `passPurchasedAt`, not the NFT mint. Epochs held = floor(age days / 7). Weight carried = epochs × 7 kg. Weight per day = weight / 365, in metadata only.
   - Tenure bonus = min(10, floor(epochs / 5)), added to HONOR standing, with standing capped at 100. Rank bands are in `rankFromStanding`.
-  - Virtues: HONOR records five of the eight (`RECORDED_VIRTUES`). The other three stay `NOT_RECORDED`, and so do check-in streak, check-ins and swap volume, because no feed for them exists in this repo.
+  - Virtues: HONOR records five of the eight (`RECORDED_VIRTUES`). The other three stay `NOT_RECORDED`, and so does swap volume, because no feed for them exists in this repo.
+  - Check-in streak and total come from `DojoCheckIn` (`0x7779…0C5e`, same address on every chain): Base for mainnet badges, Base Sepolia for testnet badges. A failed read falls back to `NOT_RECORDED`, never breaks the badge.
   - Home chain is the HONOR chain when it has trades, otherwise the earliest pass on that network.
 - **Honest gaps.** Missing data is always `NOT_RECORDED` ("Not yet recorded"), never 0. Keep it that way for new sources. Metadata lists the gaps in the description, and the renderer leaves them out.
 - **Metadata and rendering.** `metadata.ts` builds the ERC-721 JSON from `PassAttributes`. `render.ts` builds a deterministic layered SVG: chain background, rank frame, eight virtue pieces, and a streak flame at 7, 30 and 90 days. Same attributes must give the same bytes, so don't add randomness, clocks or order-dependent ids.

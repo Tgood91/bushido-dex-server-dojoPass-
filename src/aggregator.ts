@@ -1,5 +1,5 @@
 import type { Address } from 'viem';
-import { CHAINS, CHAIN_KEYS, clientFor, dojoPassAbi, honorAbi, type ChainConfig, type ChainKey } from './chains.js';
+import { CHAINS, CHAIN_KEYS, checkInAbi, clientFor, dojoPassAbi, honorAbi, type ChainConfig, type ChainKey } from './chains.js';
 
 export const VIRTUES = ['Gi', 'Yu', 'Jin', 'Rei', 'Makoto', 'Meiyo', 'Chugi', 'Jisei'] as const;
 export type Virtue = (typeof VIRTUES)[number];
@@ -89,12 +89,16 @@ export function virtueLevel(score: number): number {
 
 export interface PassRead { has: boolean; purchasedAt: number; practitioner: boolean }
 export interface HonorRead { tradeCount: number; honorScore: number; virtueScores: number[] }
+/** DojoCheckIn record: live streak (0 once a whole day is missed), longest, total. */
+export interface CheckInRead { streak: number; longest: number; total: number; checkedInToday: boolean }
 
 /** Everything the aggregator needs from chain. Injected so tests can stub RPC. */
 export interface PassReader {
   pass(chain: ChainConfig, holder: Address): Promise<PassRead>;
   /** null when the network has no HONOR feed. */
   honor(chain: ChainConfig, holder: Address): Promise<HonorRead | null>;
+  /** null when the network has no check-in contract configured. Optional so older stubs keep working. */
+  checkIn?(chain: ChainConfig, holder: Address): Promise<CheckInRead | null>;
 }
 
 export const rpcReader: PassReader = {
@@ -107,6 +111,14 @@ export const rpcReader: PassReader = {
       c.readContract({ address, abi: dojoPassAbi, functionName: 'isPractitioner', args: [holder] }),
     ]);
     return { has, purchasedAt: Number(purchasedAt), practitioner };
+  },
+  async checkIn(cfg, holder) {
+    if (!cfg.checkIn) return null;
+    const c = clientFor(cfg.checkIn.chain);
+    const [, streak, longest, total, checkedInToday] = await c.readContract({
+      address: cfg.checkIn.address, abi: checkInAbi, functionName: 'recordOf', args: [holder],
+    });
+    return { streak: Number(streak), longest: Number(longest), total: Number(total), checkedInToday };
   },
   async honor(cfg, holder) {
     if (!cfg.honor) return null;
@@ -132,9 +144,11 @@ export async function getPassAttributes(
   if (!self.dojoPass) throw new ChainNotConfiguredError(chain);
   // Home chain is picked among configured chains of the same network (mainnet or testnet).
   const peers = CHAIN_KEYS.filter((k) => chains[k].network === self.network && chains[k].dojoPass);
-  const [passes, honor] = await Promise.all([
+  const [passes, honor, checkIn] = await Promise.all([
     Promise.all(peers.map(async (k) => [k, await reader.pass(chains[k], holder)] as const)),
     reader.honor(self, holder),
+    // A failed check-in read must not break the badge: those two traits fall back to "Not yet recorded".
+    reader.checkIn ? reader.checkIn(self, holder).catch(() => null) : Promise.resolve(null),
   ]);
   const byChain = new Map<ChainKey, PassRead>(passes);
   const mine = byChain.get(chain)!;
@@ -164,8 +178,8 @@ export async function getPassAttributes(
     honorStanding,
     recordedTrades: honor ? honor.tradeCount : NOT_RECORDED,
     disciplineVolumeUsd: NOT_RECORDED,
-    checkInStreak: NOT_RECORDED,
-    totalCheckIns: NOT_RECORDED,
+    checkInStreak: checkIn ? checkIn.streak : NOT_RECORDED,
+    totalCheckIns: checkIn ? checkIn.total : NOT_RECORDED,
     homeChain: homeChain(byChain, honor, self, chains),
     standing,
     rank: rankFromStanding(standing),
